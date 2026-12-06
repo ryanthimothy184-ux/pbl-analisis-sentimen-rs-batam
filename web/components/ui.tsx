@@ -155,6 +155,15 @@ export function Modal({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const sebelumnya = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    return () => sebelumnya?.focus?.();
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -172,6 +181,8 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label="Detail Ulasan"
+        tabIndex={-1}
+        ref={ref}
         onClick={(e) => e.stopPropagation()}
       >
         {children}

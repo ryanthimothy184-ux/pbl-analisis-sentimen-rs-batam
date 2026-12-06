@@ -87,6 +87,7 @@ export function Hasil({
           ? ` (total korpus ${formatt(ulasan.length)})`
           : ""}
         {hasil.length > 50 ? " — 50 baris pertama ditampilkan" : ""}
+        {" — contoh hasil simulasi"}
       </p>
 
       {hasil.length === 0 ? (
@@ -106,8 +107,15 @@ export function Hasil({
               {tampil.map((u, i) => (
                 <tr
                   key={`${u.hospitalId}-${i}`}
+                  tabIndex={0}
                   onClick={() => setDetail(u)}
-                  title="Klik untuk detail"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setDetail(u);
+                    }
+                  }}
+                  title="Klik atau tekan Enter untuk detail"
                 >
                   <td>
                     <div className="rs-id jbm">{u.hospitalId}</div>

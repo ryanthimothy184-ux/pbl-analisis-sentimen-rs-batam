@@ -48,7 +48,10 @@ export function UnggahCsv({
   }
 
   function ambilFile(f: File) {
-    f.text().then((isi) => mulaiProses(f.name, isi));
+    f.text().then(
+      (isi) => mulaiProses(f.name, isi),
+      () => setError("Berkas gagal dibaca. Coba pilih ulang berkasnya.")
+    );
   }
 
   return (
