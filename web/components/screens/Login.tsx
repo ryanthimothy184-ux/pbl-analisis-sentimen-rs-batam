@@ -1,23 +1,53 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { signIn } from "next-auth/react";
 import { Field, Tombol } from "@/components/ui";
 import { IcUser } from "@/components/icons";
 
-// Dummy autentikasi: kolom kosong -> error; diisi apa pun -> masuk.
-export function Login({ onMasuk }: { onMasuk: (pengguna: string) => void }) {
+const PESAN_GAGAL = "Nama pengguna atau kata sandi salah.";
+const PESAN_TERKUNCI =
+  "Terlalu banyak percobaan login. Coba lagi dalam 2 menit.";
+
+export function Login() {
+  const router = useRouter();
   const [pengguna, setPengguna] = useState("");
   const [sandi, setSandi] = useState("");
   const [error, setError] = useState("");
+  const [memproses, setMemproses] = useState(false);
 
-  function serahkan(e: React.FormEvent) {
+  async function serahkan(e: React.FormEvent) {
     e.preventDefault();
+    if (memproses) return;
     if (!pengguna.trim() || !sandi) {
-      setError("Nama pengguna atau kata sandi salah.");
+      setError(PESAN_GAGAL);
       return;
     }
-    onMasuk(pengguna.trim());
+
+    setMemproses(true);
+    try {
+      const hasil = await signIn("credentials", {
+        username: pengguna.trim(),
+        password: sandi,
+        redirect: false,
+      });
+      if (!hasil || hasil.error || hasil.status === 429) {
+        setError(
+          hasil?.status === 429 || hasil?.error === "RateLimited"
+            ? PESAN_TERKUNCI
+            : PESAN_GAGAL
+        );
+        return;
+      }
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setError(PESAN_GAGAL);
+    } finally {
+      setMemproses(false);
+    }
   }
 
   return (

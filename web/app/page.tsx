@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
 import { Toast } from "@/components/ui";
 import { Header } from "@/components/Header";
-import { Login } from "@/components/screens/Login";
 import { buatCorpus, formatt, type Ulasan } from "@/lib/data";
 
 function MemuatLayar() {
@@ -39,21 +40,21 @@ const CORPUS = buatCorpus();
 type Screen = "uji" | "unggah" | "hasil" | "dashboard";
 
 export default function Home() {
-  const [pengguna, setPengguna] = useState<string | null>(null);
+  const router = useRouter();
+  const { data: sesi, status } = useSession();
   const [screen, setScreen] = useState<Screen>("uji");
   const [tambahan, setTambahan] = useState<Ulasan[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
   const semua = useMemo(() => [...CORPUS, ...tambahan], [tambahan]);
 
-  function masuk(user: string) {
-    setPengguna(user);
-    setScreen("uji");
-  }
+  useEffect(() => {
+    if (status === "unauthenticated") router.replace("/masuk");
+  }, [status, router]);
 
   function pilihMenu(key: Screen | "ekspor" | "keluar") {
     if (key === "keluar") {
-      setPengguna(null);
+      void signOut({ redirectTo: "/masuk" });
       return;
     }
     if (key === "ekspor") {
@@ -63,9 +64,11 @@ export default function Home() {
     setScreen(key);
   }
 
-  if (!pengguna) {
-    return <Login onMasuk={masuk} />;
+  if (status !== "authenticated" || !sesi?.user) {
+    return <MemuatLayar />;
   }
+
+  const pengguna = sesi.user.name ?? "";
 
   function csvSelesai(jumlah: number, rows: Ulasan[]) {
     setTambahan((t) => [...t, ...rows]);
@@ -75,7 +78,11 @@ export default function Home() {
 
   return (
     <>
-      <Header screen={screen} pengguna={pengguna} onPilih={pilihMenu} />
+      <Header
+        screen={screen}
+        pengguna={pengguna}
+        onPilih={pilihMenu}
+      />
 
       <main>
         {screen === "uji" ? <UjiUlasan /> : null}
