@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BadgeSentimen, Tombol } from "@/components/ui";
 import { klasifikasiTeks } from "@/lib/csv";
-import { formatt, type Sentimen } from "@/lib/data";
+import { formatAngka, type Sentimen } from "@/lib/data";
 
 const MAX = 1000;
 
@@ -21,7 +21,7 @@ export function UjiUlasan() {
       return;
     }
     if (teks.length > MAX) {
-      setError(`Melebihi batas sebanyak ${formatt(teks.length - MAX)} karakter.`);
+      setError(`Melebihi batas sebanyak ${formatAngka(teks.length - MAX)} karakter.`);
       return;
     }
     setError("");
@@ -61,7 +61,7 @@ export function UjiUlasan() {
             id="uji-hitung"
             style={{ fontSize: 12, color: "var(--text-weak)" }}
           >
-            Karakter:{formatt(teks.length)} / {formatt(MAX)}
+            Karakter:{formatAngka(teks.length)} / {formatAngka(MAX)}
           </span>
         </div>
         <div className="action-row">
@@ -85,7 +85,7 @@ export function UjiUlasan() {
           >
             <BadgeSentimen sentimen={hasil.sentimen} />
             <span className="jbm" style={{ fontWeight: 700, fontSize: 16 }}>
-              Keyakinan {formatt(hasil.keyakinan)}%
+              Keyakinan {formatAngka(hasil.keyakinan)}%
             </span>
             {hasil.keyakinan < 60 ? (
               <span style={{ color: "var(--text-weak)", fontSize: 12 }}>

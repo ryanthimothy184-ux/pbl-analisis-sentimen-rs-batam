@@ -3,7 +3,7 @@ import type { ReactNode, SVGProps } from "react";
 // Ikon garis 2 px, ujung membulat — Lucide (https://lucide.dev), satu set.
 // Ikon bertanda "wireframe" diambil persis dari set milik pengguna (ANS icon-set-2026-11-01);
 // warna hardcode #374151/#000 diganti currentColor agar mengikuti warna teks tema.
-export function Icon({
+function Icon({
   children,
   size = 20,
   ...rest
@@ -30,12 +30,6 @@ export const IcUser = (p: SVGProps<SVGSVGElement> & { size?: number }) => (
   <Icon {...p}>
     <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
     <circle cx="12" cy="7" r="4" />
-  </Icon>
-);
-
-export const IcChat = (p: SVGProps<SVGSVGElement> & { size?: number }) => (
-  <Icon {...p}>
-    <path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" />
   </Icon>
 );
 
@@ -116,25 +110,6 @@ export const IcCaretDown = (p: SVGProps<SVGSVGElement>) => (
 export const IcDot = (p: SVGProps<SVGSVGElement>) => (
   <svg width={12} height={12} viewBox="0 0 12 12" aria-hidden="true" {...p}>
     <circle cx={6} cy={6} r={6} fill="currentColor" />
-  </svg>
-);
-
-// wireframe: icon-checkmark-circle (belum terpakai, siap untuk state sukses)
-export const IcCheckCircle = (p: SVGProps<SVGSVGElement>) => (
-  <svg width={22} height={22} viewBox="0 0 22 22" fill="none" aria-hidden="true" {...p}>
-    <path
-      d="M8.00056 11.0008L10.0007 13.001L14.001 9.00064M21.0016 11.0008C21.0016 16.5241 16.5241 21.0016 11.0008 21.0016C5.47751 21.0016 1 16.5241 1 11.0008C1 5.47751 5.47751 1 11.0008 1C16.5241 1 21.0016 5.47751 21.0016 11.0008Z"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-// wireframe: icon-divider-line (belum terpakai, siap untuk pemisah)
-export const IcDivider = (p: SVGProps<SVGSVGElement>) => (
-  <svg width={61} height={2} viewBox="0 0 61 2" fill="none" aria-hidden="true" {...p}>
-    <rect width={61} height={2} fill="currentColor" />
   </svg>
 );
 

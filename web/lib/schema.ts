@@ -8,5 +8,3 @@ export const users = mysqlTable("users", {
   role: varchar("role", { length: 20 }).notNull().default("analis"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
-
-export type User = typeof users.$inferSelect;

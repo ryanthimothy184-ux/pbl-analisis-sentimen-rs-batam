@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Sentimen } from "@/lib/data";
-import { formatt } from "@/lib/data";
+import { formatAngka } from "@/lib/data";
 import { IcAlert, IcCaretDown, IcDot, IcSearch, IcX } from "./icons";
 
 // ===== Tombol (Default / Hover CSS / Disabled / Secondary / Accent) =====
@@ -71,7 +71,7 @@ export function BadgeKataKunci({ kata, jumlah }: { kata: string; jumlah: number 
   return (
     <span className="badge-kw">
       {kata}
-      <span className="jbm">{formatt(jumlah)}</span>
+      <span className="jbm">{formatAngka(jumlah)}</span>
     </span>
   );
 }
@@ -247,26 +247,14 @@ export function KartuSkeleton() {
   );
 }
 
-// ===== State tengah-konten: Error / Empty / Loading =====
+// ===== State tengah-konten: Error / Empty =====
 export function StateKonten({
   mode,
   onAksi,
 }: {
-  mode: "error" | "empty" | "loading";
+  mode: "error" | "empty";
   onAksi?: () => void;
 }) {
-  if (mode === "loading") {
-    return (
-      <div className="form-panel" role="status">
-        <div className="progress-row">
-          <div className="progress-track">
-            <div className="progress-fill" style={{ width: "56.5%" }} />
-          </div>
-        </div>
-        <p style={{ margin: 0 }}>Memproses 340 / 602 ulasan …</p>
-      </div>
-    );
-  }
   return (
     <div className="state-center" role="status">
       {mode === "error" ? (

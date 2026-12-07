@@ -210,12 +210,6 @@ h3 {
 }
 
 /* ===== Kartu ===== */
-.card {
-  background: var(--surface);
-  border-radius: var(--radius-card);
-  border: 1px solid var(--border);
-}
-
 .kpi {
   background: var(--secondary);
   border-radius: var(--radius-card);
@@ -398,11 +392,6 @@ h3 {
   cursor: pointer;
   text-align: left;
   width: 100%;
-}
-
-.dropzone[aria-disabled="true"] {
-  opacity: 0.6;
-  cursor: progress;
 }
 
 /* ===== Tabel hasil ===== */

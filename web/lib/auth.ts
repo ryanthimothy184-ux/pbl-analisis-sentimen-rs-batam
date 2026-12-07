@@ -31,13 +31,7 @@ const DUMMY_HASH = `scrypt$${DUMMY_SALT}$${scryptSync(
 ).toString("hex")}`;
 
 // Format hash: scrypt$<saltHex>$<hashHex>. Salt acak per akun.
-export async function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(16).toString("hex");
-  const kunci = await scryptAsync(password, salt, PANJANG_KUNCI);
-  return `scrypt$${salt}$${kunci.toString("hex")}`;
-}
-
-export async function verifyPassword(
+async function verifyPassword(
   password: string,
   tersimpan: string
 ): Promise<boolean> {
@@ -51,7 +45,7 @@ export async function verifyPassword(
   return timingSafeEqual(hash, kunci);
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers } = NextAuth({
   secret: AUTH_SECRET,
   trustHost: true,
   session: { strategy: "jwt", maxAge: 60 * 60 * 24 },

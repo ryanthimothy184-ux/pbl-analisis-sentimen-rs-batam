@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { Toast } from "@/components/ui";
 import { Header } from "@/components/Header";
-import { buatCorpus, formatt, type Ulasan } from "@/lib/data";
+import { buatCorpus, formatAngka, type Ulasan } from "@/lib/data";
 
 function MemuatLayar() {
   return (
@@ -72,7 +72,7 @@ export default function Home() {
 
   function csvSelesai(jumlah: number, rows: Ulasan[]) {
     setTambahan((t) => [...t, ...rows]);
-    setToast(`Klasifikasi selesai — ${formatt(jumlah)} ulasan berhasil dijumlahkan ke korpus`);
+    setToast(`Klasifikasi selesai — ${formatAngka(jumlah)} ulasan berhasil dijumlahkan ke korpus`);
     setScreen("hasil");
   }
 
