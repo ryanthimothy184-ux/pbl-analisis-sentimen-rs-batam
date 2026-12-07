@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Tombol } from "@/components/ui";
 import { IcUpload } from "@/components/icons";
 import { validasiCsv } from "@/lib/csv";
-import { formatt, type Ulasan } from "@/lib/data";
+import { formatAngka, type Ulasan } from "@/lib/data";
 
 export function UnggahCsv({
   onDihasilkan,
@@ -48,7 +48,10 @@ export function UnggahCsv({
   }
 
   function ambilFile(f: File) {
-    f.text().then((isi) => mulaiProses(f.name, isi));
+    f.text().then(
+      (isi) => mulaiProses(f.name, isi),
+      () => setError("Berkas gagal dibaca. Coba pilih ulang berkasnya.")
+    );
   }
 
   return (
@@ -123,11 +126,11 @@ export function UnggahCsv({
                 />
               </div>
               <span className="jbm" style={{ whiteSpace: "nowrap" }}>
-                {formatt(proses.selesai)} / {formatt(proses.jumlah)}
+                {formatAngka(proses.selesai)} / {formatAngka(proses.jumlah)}
               </span>
             </div>
             <p style={{ margin: 0 }} aria-live="polite">
-              Memproses {formatt(proses.selesai)} / {formatt(proses.jumlah)} ulasan …
+              Memproses {formatAngka(proses.selesai)} / {formatAngka(proses.jumlah)} ulasan …
             </p>
           </div>
         ) : null}

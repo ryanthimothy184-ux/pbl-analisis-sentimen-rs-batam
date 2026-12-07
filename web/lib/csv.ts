@@ -1,7 +1,7 @@
 import { RUMAH_SAKIT, type Sentimen, type Ulasan } from "./data";
 
 // ===== Parser CSV minimal (baris terquoted sederhana) =====
-export function parseCsv(text: string): string[][] {
+function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let cur: string[] = [];
   let field = "";
@@ -68,11 +68,11 @@ export function validasiCsv(
 
   const ulasan: Ulasan[] = [];
   for (const r of rows.slice(1)) {
-    const namaTempat = (r[iT] ?? "").trim();
+    const nama_tempat = (r[iT] ?? "").trim();
     const bintang = Number((r[iB] ?? "").trim());
     const teks = (r[iU] ?? "").trim();
     if (
-      !namaTempat ||
+      !nama_tempat ||
       !Number.isFinite(bintang) ||
       bintang < 1 ||
       bintang > 5 ||
@@ -83,14 +83,14 @@ export function validasiCsv(
     const hariIni = new Date();
     const kl = klasifikasiTeks(teks);
     ulasan.push({
-      hospitalId: idUntukNama(namaTempat),
-      hospital: namaTempat,
+      id_tempat: idUntukNama(nama_tempat),
+      nama_tempat,
       bintang,
-      teks,
+      ulasan: teks,
       sentimen: kl.sentimen,
       keyakinan: kl.keyakinan,
       bulan: hariIni.getMonth(),
-      kataKunci: kl.kataKunci,
+      kata_kunci: kl.kata_kunci,
     });
   }
   return { ok: true, ulasan, jumlah: ulasan.length };
@@ -110,7 +110,7 @@ const KATA_NEGATIF = ["lama", "mahal", "buruk", "tidak ramah", "tidak ", "kurang
 export function klasifikasiTeks(teks: string): {
   sentimen: Sentimen;
   keyakinan: number;
-  kataKunci: string[];
+  kata_kunci: string[];
 } {
   const t = " " + teks.toLowerCase() + " ";
   const pos = KATA_POSITIF.filter((k) => t.includes(k));
@@ -125,5 +125,5 @@ export function klasifikasiTeks(teks: string): {
     95,
     Math.max(45, 52 + (sentimen === "NETRAL" ? 0 : 8 * (pos.length + neg.length)))
   );
-  return { sentimen, keyakinan, kataKunci: kw };
+  return { sentimen, keyakinan, kata_kunci: kw };
 }

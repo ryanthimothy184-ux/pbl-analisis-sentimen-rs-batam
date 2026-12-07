@@ -6,7 +6,7 @@ import { IcDownload } from "@/components/icons";
 import {
   BULAN,
   buatRingkasan,
-  formatt,
+  formatAngka,
   RUMAH_SAKIT,
   type Ulasan,
 } from "@/lib/data";
@@ -64,7 +64,7 @@ export function Dashboard({ ulasan }: { ulasan: Ulasan[] }) {
   const terfilter = useMemo(() => {
     const bulanMax = periode === "6 bulan terakhir" ? 5 : periode === "12 bulan terakhir" ? 11 : 11;
     return ulasan.filter((u) => {
-      if (rs !== "Semua" && u.hospital !== rs) return false;
+      if (rs !== "Semua" && u.nama_tempat !== rs) return false;
       if (sent !== "Semua" && u.sentimen !== sent) return false;
       if (periode !== "Semua periode" && u.bulan > bulanMax) return false;
       return true;
@@ -94,12 +94,12 @@ export function Dashboard({ ulasan }: { ulasan: Ulasan[] }) {
       <div className="kpi-grid">
         <KartuKPI
           label="Total ulasan"
-          nilai={formatt(r.total)}
+          nilai={formatAngka(r.total)}
           caption="contoh hasil simulasi"
         />
         <KartuKPI
           label="Skor kepuasan"
-          nilai={`${formatt(r.skorKepuasan)}%`}
+          nilai={`${formatAngka(r.skorKepuasan)}%`}
           sub="ulasan POSITIF / total"
           caption="contoh hasil simulasi"
         />
@@ -111,7 +111,7 @@ export function Dashboard({ ulasan }: { ulasan: Ulasan[] }) {
         />
         <KartuKPI
           label="Total data masuk"
-          nilai={formatt(ulasan.length)}
+          nilai={formatAngka(ulasan.length)}
           sub="korpus + berkas terunggah"
           caption="contoh hasil simulasi"
         />
@@ -144,7 +144,7 @@ export function Dashboard({ ulasan }: { ulasan: Ulasan[] }) {
                   style={{ width: `${Math.round((d.v / maksSent) * 100)}%` }}
                 />
               </div>
-              <span className="jbm">{formatt(d.v)}</span>
+              <span className="jbm">{formatAngka(d.v)}</span>
             </div>
           ))}
         </div>

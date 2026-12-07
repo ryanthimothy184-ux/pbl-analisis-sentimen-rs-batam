@@ -3,17 +3,11 @@
 import { useMemo, useState } from "react";
 import { Dropdown, Modal, StateKonten, BadgeSentimen, Tombol } from "@/components/ui";
 import { IcSearch, IcStar } from "@/components/icons";
-import { BULAN, formatt, RUMAH_SAKIT, type Sentimen, type Ulasan } from "@/lib/data";
+import { formatAngka, RUMAH_SAKIT, type Sentimen, type Ulasan } from "@/lib/data";
 
 export const OPSI_SIGNATURE: Array<Sentimen> = ["POSITIF", "NETRAL", "NEGATIF"];
 
-export function Hasil({
-  ulasan,
-  onAturUlangFilter,
-}: {
-  ulasan: Ulasan[];
-  onAturUlangFilter?: () => void;
-}) {
+export function Hasil({ ulasan }: { ulasan: Ulasan[] }) {
   const [rs, setRs] = useState("Semua");
   const [sent, setSent] = useState("Semua");
   const [cari, setCari] = useState("");
@@ -22,9 +16,9 @@ export function Hasil({
   const hasil = useMemo(() => {
     const q = cari.trim().toLowerCase();
     return ulasan.filter((u) => {
-      if (rs !== "Semua" && u.hospital !== rs) return false;
+      if (rs !== "Semua" && u.nama_tempat !== rs) return false;
       if (sent !== "Semua" && u.sentimen !== sent) return false;
-      if (q && !u.teks.toLowerCase().includes(q)) return false;
+      if (q && !u.ulasan.toLowerCase().includes(q)) return false;
       return true;
     });
   }, [ulasan, rs, sent, cari]);
@@ -35,7 +29,6 @@ export function Hasil({
     setRs("Semua");
     setSent("Semua");
     setCari("");
-    onAturUlangFilter?.();
   }
 
   return (
@@ -82,11 +75,12 @@ export function Hasil({
       </div>
 
       <p className="caption-count">
-        Menampilkan 1–{formatt(tampil.length)} dari {formatt(hasil.length)} ulasan
+        Menampilkan 1–{formatAngka(tampil.length)} dari {formatAngka(hasil.length)} ulasan
         {ulasan.length !== hasil.length
-          ? ` (total korpus ${formatt(ulasan.length)})`
+          ? ` (total korpus ${formatAngka(ulasan.length)})`
           : ""}
         {hasil.length > 50 ? " — 50 baris pertama ditampilkan" : ""}
+        {" — contoh hasil simulasi"}
       </p>
 
       {hasil.length === 0 ? (
@@ -105,15 +99,22 @@ export function Hasil({
             <tbody>
               {tampil.map((u, i) => (
                 <tr
-                  key={`${u.hospitalId}-${i}`}
+                  key={`${u.id_tempat}-${i}`}
+                  tabIndex={0}
                   onClick={() => setDetail(u)}
-                  title="Klik untuk detail"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setDetail(u);
+                    }
+                  }}
+                  title="Klik atau tekan Enter untuk detail"
                 >
                   <td>
-                    <div className="rs-id jbm">{u.hospitalId}</div>
-                    <div>{u.hospital}</div>
+                    <div className="rs-id jbm">{u.id_tempat}</div>
+                    <div>{u.nama_tempat}</div>
                   </td>
-                  <td>{u.teks}</td>
+                  <td>{u.ulasan}</td>
                   <td>
                     <span className="jbm">{u.bintang}</span>{" "}
                     <IcStar size={14} style={{ color: "var(--text-weak)", verticalAlign: "text-bottom" }} />
@@ -135,12 +136,12 @@ export function Hasil({
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <BadgeSentimen sentimen={detail.sentimen} />
               <span className="jbm" style={{ fontWeight: 700 }}>
-                Keyakinan {formatt(detail.keyakinan)}%
+                Keyakinan {formatAngka(detail.keyakinan)}%
               </span>
             </div>
-            <p style={{ margin: 0, fontSize: 16 }}>&ldquo;{detail.teks}&rdquo;</p>
+            <p style={{ margin: 0, fontSize: 16 }}>&ldquo;{detail.ulasan}&rdquo;</p>
             <p style={{ margin: 0, color: "var(--text-weak)" }}>
-              {detail.hospital} • bintang {detail.bintang}
+              {detail.nama_tempat} • bintang {detail.bintang}
             </p>
             <Tombol varian="secondary" onClick={() => setDetail(null)}>
               Tutup

@@ -2,17 +2,17 @@
 // Seluruh angka dikap "data ilustrasi".
 
 export type Sentimen = "POSITIF" | "NETRAL" | "NEGATIF";
-export type KataKunci = "antre lama" | "tidak ramah" | "obat" | "mahal";
+type KataKunci = "antre lama" | "tidak ramah" | "obat" | "mahal";
 
 export interface Ulasan {
-  hospitalId: string;
-  hospital: string;
+  id_tempat: string;
+  nama_tempat: string;
   bintang: number; // 1-5
-  teks: string;
+  ulasan: string;
   sentimen: Sentimen;
   keyakinan: number; // 45-95 (%)
   bulan: number; // 0 = Januari
-  kataKunci: string[];
+  kata_kunci: string[];
 }
 
 export const RUMAH_SAKIT = [
@@ -38,11 +38,11 @@ const TEKS_NETRAL = [
   "Fasilitas lengkap, tapi parkir sempit.",
 ];
 
-const TEKS_NEGATIF: Array<{ teks: string; kataKunci: string[] }> = [
-  { teks: "Antre obat lama sekali, petugas tidak ramah.", kataKunci: ["antre lama", "tidak ramah"] },
-  { teks: "Antre obat lama sekali dan kurang ramah.", kataKunci: ["antre lama"] },
-  { teks: "Harga obat mahal padahal pasien banyak menunggu.", kataKunci: ["mahal", "obat"] },
-  { teks: "Petugas tidak ramah saat dimintai tolong di farmasi.", kataKunci: ["tidak ramah"] },
+const TEKS_NEGATIF: Array<{ teks: string; kata_kunci: string[] }> = [
+  { teks: "Antre obat lama sekali, petugas tidak ramah.", kata_kunci: ["antre lama", "tidak ramah"] },
+  { teks: "Antre obat lama sekali dan kurang ramah.", kata_kunci: ["antre lama"] },
+  { teks: "Harga obat mahal padahal pasien banyak menunggu.", kata_kunci: ["mahal", "obat"] },
+  { teks: "Petugas tidak ramah saat dimintai tolong di farmasi.", kata_kunci: ["tidak ramah"] },
 ];
 
 // LCG deterministik: s = (s*1664525 + 1013904223) mod 2^32
@@ -70,7 +70,7 @@ export function buatCorpus(jumlah = 602): Ulasan[] {
     const keyakinan = 48 + Math.floor(rng() * 48); // 48..95
     const bulan = Math.floor(rng() * 12);
     let teks: string;
-    let kataKunci: string[] = [];
+    let kata_kunci: string[] = [];
     if (sentimen === "POSITIF") {
       teks = TEKS_POSITIF[Math.floor(rng() * TEKS_POSITIF.length)];
     } else if (sentimen === "NETRAL") {
@@ -78,23 +78,23 @@ export function buatCorpus(jumlah = 602): Ulasan[] {
     } else {
       const p = TEKS_NEGATIF[Math.floor(rng() * TEKS_NEGATIF.length)];
       teks = p.teks;
-      kataKunci = p.kataKunci;
+      kata_kunci = p.kata_kunci;
     }
     hasil.push({
-      hospitalId: RUMAH_SAKIT[rs].id,
-      hospital: RUMAH_SAKIT[rs].nama,
+      id_tempat: RUMAH_SAKIT[rs].id,
+      nama_tempat: RUMAH_SAKIT[rs].nama,
       bintang,
-      teks,
+      ulasan: teks,
       sentimen,
       keyakinan,
       bulan,
-      kataKunci,
+      kata_kunci,
     });
   }
   return hasil;
 }
 
-export interface Ringkasan {
+interface Ringkasan {
   total: number;
   positif: number;
   netral: number;
@@ -118,7 +118,7 @@ export function buatRingkasan(ulasan: Ulasan[]): Ringkasan {
   for (const u of ulasan) {
     perSentimen[u.sentimen]++;
     perBulan[u.bulan]++;
-    for (const k of u.kataKunci) kwMap.set(k, (kwMap.get(k) ?? 0) + 1);
+    for (const k of u.kata_kunci) kwMap.set(k, (kwMap.get(k) ?? 0) + 1);
   }
   return {
     total: ulasan.length,
@@ -134,6 +134,6 @@ export function buatRingkasan(ulasan: Ulasan[]): Ringkasan {
   };
 }
 
-export function formatt(angka: number): string {
+export function formatAngka(angka: number): string {
   return angka.toLocaleString("id-ID");
 }

@@ -1,4 +1,5 @@
 import { JetBrains_Mono, PT_Sans } from "next/font/google";
+import { Providers } from "@/lib/providers";
 import "./globals.css";
 
 const jbm = JetBrains_Mono({
@@ -24,7 +25,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="id" className={`${jbm.variable} ${pts.variable}`}>
-      <body>{children}</body>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }
