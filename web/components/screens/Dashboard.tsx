@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BadgeKataKunci, Dropdown, KartuKPI, KartuSkeleton, Tombol } from "@/components/ui";
-import { IcDownload } from "@/components/icons";
 import {
-  BULAN,
-  buatRingkasan,
-  formatAngka,
-  RUMAH_SAKIT,
-  type Ulasan,
-} from "@/lib/data";
+  BadgeKataKunci,
+  Dropdown,
+  KartuKPI,
+  KartuSkeleton,
+  StateBelumAdaData,
+  Tombol,
+} from "@/components/ui";
+import { IcDownload } from "@/components/icons";
+import { buatRingkasan, formatAngka, RUMAH_SAKIT, type Ulasan } from "@/lib/data";
 
 // Skeleton seluruh area utama Dashboard (KPI + tombol + grafik + kata kunci) — Gambar 6
 function SkeletonDashboard() {
@@ -49,10 +50,15 @@ function SkeletonDashboard() {
   );
 }
 
-export function Dashboard({ ulasan }: { ulasan: Ulasan[] }) {
+export function Dashboard({
+  ulasan,
+  onUnggah,
+}: {
+  ulasan: Ulasan[];
+  onUnggah: () => void;
+}) {
   const [rs, setRs] = useState("Semua");
   const [sent, setSent] = useState("Semua");
-  const [periode, setPeriode] = useState("Semua periode");
   // Skeleton pembuka: simulasi loading saat layar dibuka (frontend-only, belum ada fetch)
   const [memuat, setMemuat] = useState(true);
 
@@ -62,17 +68,17 @@ export function Dashboard({ ulasan }: { ulasan: Ulasan[] }) {
   }, []);
 
   const terfilter = useMemo(() => {
-    const bulanMax = periode === "6 bulan terakhir" ? 5 : periode === "12 bulan terakhir" ? 11 : 11;
     return ulasan.filter((u) => {
       if (rs !== "Semua" && u.nama_tempat !== rs) return false;
       if (sent !== "Semua" && u.sentimen !== sent) return false;
-      if (periode !== "Semua periode" && u.bulan > bulanMax) return false;
       return true;
     });
-  }, [ulasan, rs, sent, periode]);
+  }, [ulasan, rs, sent]);
 
   const r = useMemo(() => buatRingkasan(terfilter), [terfilter]);
-  const maksBulan = Math.max(1, ...r.perBulan);
+  const rataKeyakinan = terfilter.length
+    ? Math.round(terfilter.reduce((jumlah, u) => jumlah + u.keyakinan, 0) / terfilter.length)
+    : 0;
   const maksSent = Math.max(1, r.positif, r.netral, r.negatif);
   const rsTop = RUMAH_SAKIT.find((x) => x.nama === rs) ?? RUMAH_SAKIT[0];
 
@@ -95,13 +101,11 @@ export function Dashboard({ ulasan }: { ulasan: Ulasan[] }) {
         <KartuKPI
           label="Total ulasan"
           nilai={formatAngka(r.total)}
-          caption="contoh hasil simulasi"
         />
         <KartuKPI
           label="Skor kepuasan"
           nilai={`${formatAngka(r.skorKepuasan)}%`}
           sub="ulasan POSITIF / total"
-          caption="contoh hasil simulasi"
         />
         <KartuKPI
           label="Identitas fasilitas"
@@ -110,10 +114,9 @@ export function Dashboard({ ulasan }: { ulasan: Ulasan[] }) {
           caption="fasilitas terpantau"
         />
         <KartuKPI
-          label="Total data masuk"
-          nilai={formatAngka(ulasan.length)}
-          sub="korpus + berkas terunggah"
-          caption="contoh hasil simulasi"
+          label="Rata-rata keyakinan"
+          nilai={`${formatAngka(rataKeyakinan)}%`}
+          sub="keyakinan model pada ulasan terfilter"
         />
       </div>
 
@@ -128,45 +131,29 @@ export function Dashboard({ ulasan }: { ulasan: Ulasan[] }) {
         </span>
       </div>
 
-      <div className="charts">
-        <div className="chart-card">
-          <span className="chart-title">Distribusi sentimen — contoh hasil simulasi</span>
-          {[
-            { k: "POSITIF", v: r.positif, cls: "positif" },
-            { k: "NETRAL", v: r.netral, cls: "netral" },
-            { k: "NEGATIF", v: r.negatif, cls: "negatif" },
-          ].map((d) => (
-            <div className="dist-row" key={d.k}>
-              <span style={{ fontWeight: 700, fontSize: 12 }}>{d.k}</span>
-              <div className="dist-track">
-                <div
-                  className={`dist-fill ${d.cls}`}
-                  style={{ width: `${Math.round((d.v / maksSent) * 100)}%` }}
-                />
-              </div>
-              <span className="jbm">{formatAngka(d.v)}</span>
+      <div className="chart-card">
+        <span className="chart-title">Distribusi sentimen</span>
+        {[
+          { k: "POSITIF", v: r.positif, cls: "positif" },
+          { k: "NETRAL", v: r.netral, cls: "netral" },
+          { k: "NEGATIF", v: r.negatif, cls: "negatif" },
+        ].map((d) => (
+          <div className="dist-row" key={d.k}>
+            <span style={{ fontWeight: 700, fontSize: 12 }}>{d.k}</span>
+            <div className="dist-track">
+              <div
+                className={`dist-fill ${d.cls}`}
+                style={{ width: `${Math.round((d.v / maksSent) * 100)}%` }}
+              />
             </div>
-          ))}
-        </div>
-
-        <div className="chart-card">
-          <span className="chart-title">Tren ulasan 12 bulan — contoh hasil simulasi</span>
-          <div className="tren">
-            {r.perBulan.map((v, i) => (
-              <div className="tren-col" key={i}>
-                <div
-                  className="tren-bar"
-                  style={{ height: `${Math.max(4, Math.round((v / maksBulan) * 100))}%` }}
-                />
-                <span className="tren-label">{BULAN[i]}</span>
-              </div>
-            ))}
+            <span className="jbm">{formatAngka(d.v)}</span>
           </div>
-        </div>
+        ))}
       </div>
 
+
       <div className="chart-card">
-        <span className="chart-title">Kata kunci keluhan — contoh hasil simulasi</span>
+        <span className="chart-title">Kata kunci keluhan (ulasan NEGATIF)</span>
         <div className="kw-list">
           {r.kataKunciCounts.map((k) => (
             <BadgeKataKunci key={k.kata} kata={k.kata} jumlah={k.jumlah} />
@@ -192,18 +179,18 @@ export function Dashboard({ ulasan }: { ulasan: Ulasan[] }) {
           value={sent}
           onChange={gantiFilter(setSent)}
         />
-        <Dropdown
-          label="Periode"
-          options={["Semua periode", "6 bulan terakhir", "12 bulan terakhir"]}
-          value={periode}
-          onChange={gantiFilter(setPeriode)}
-        />
       </aside>
 
       <div className="dash-main">
         <h1 className="page-title">Dashboard</h1>
         {/* Seluruh area utama di kanan filter ber-skeleton saat memuat — Gambar 6 */}
-        {memuat ? <SkeletonDashboard /> : isi}
+        {ulasan.length === 0 ? (
+          <StateBelumAdaData onAksi={onUnggah} />
+        ) : memuat ? (
+          <SkeletonDashboard />
+        ) : (
+          isi
+        )}
       </div>
     </div>
   );

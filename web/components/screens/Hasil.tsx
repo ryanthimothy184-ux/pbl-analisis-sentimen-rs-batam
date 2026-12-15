@@ -1,13 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Dropdown, Modal, StateKonten, BadgeSentimen, Tombol } from "@/components/ui";
+import { Dropdown, Modal, StateBelumAdaData, StateKonten, BadgeSentimen, Tombol } from "@/components/ui";
 import { IcSearch, IcStar } from "@/components/icons";
 import { formatAngka, RUMAH_SAKIT, type Sentimen, type Ulasan } from "@/lib/data";
 
 export const OPSI_SIGNATURE: Array<Sentimen> = ["POSITIF", "NETRAL", "NEGATIF"];
 
-export function Hasil({ ulasan }: { ulasan: Ulasan[] }) {
+export function Hasil({
+  ulasan,
+  onUnggah,
+}: {
+  ulasan: Ulasan[];
+  onUnggah: () => void;
+}) {
   const [rs, setRs] = useState("Semua");
   const [sent, setSent] = useState("Semua");
   const [cari, setCari] = useState("");
@@ -24,6 +30,15 @@ export function Hasil({ ulasan }: { ulasan: Ulasan[] }) {
   }, [ulasan, rs, sent, cari]);
 
   const tampil = hasil.slice(0, 50);
+
+  if (ulasan.length === 0) {
+    return (
+      <div className="page">
+        <h1 className="page-title">Daftar Hasil</h1>
+        <StateBelumAdaData onAksi={onUnggah} />
+      </div>
+    );
+  }
 
   function reset() {
     setRs("Semua");
@@ -77,10 +92,9 @@ export function Hasil({ ulasan }: { ulasan: Ulasan[] }) {
       <p className="caption-count">
         Menampilkan 1–{formatAngka(tampil.length)} dari {formatAngka(hasil.length)} ulasan
         {ulasan.length !== hasil.length
-          ? ` (total korpus ${formatAngka(ulasan.length)})`
+          ? ` (total data ${formatAngka(ulasan.length)})`
           : ""}
         {hasil.length > 50 ? " — 50 baris pertama ditampilkan" : ""}
-        {" — contoh hasil simulasi"}
       </p>
 
       {hasil.length === 0 ? (

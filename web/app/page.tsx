@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { Toast } from "@/components/ui";
 import { Header } from "@/components/Header";
-import { buatCorpus, formatAngka, type Ulasan } from "@/lib/data";
+import { formatAngka, type Ulasan } from "@/lib/data";
 
 function MemuatLayar() {
   return (
@@ -35,18 +35,15 @@ const Dashboard = dynamic(
   { ssr: false, loading: MemuatLayar }
 );
 
-const CORPUS = buatCorpus();
-
 type Screen = "uji" | "unggah" | "hasil" | "dashboard";
 
 export default function Home() {
   const router = useRouter();
   const { data: sesi, status } = useSession();
   const [screen, setScreen] = useState<Screen>("uji");
-  const [tambahan, setTambahan] = useState<Ulasan[]>([]);
+  // Hanya hasil klasifikasi model dari CSV yang diunggah pada sesi ini.
+  const [semua, setSemua] = useState<Ulasan[]>([]);
   const [toast, setToast] = useState<string | null>(null);
-
-  const semua = useMemo(() => [...CORPUS, ...tambahan], [tambahan]);
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/masuk");
@@ -71,8 +68,8 @@ export default function Home() {
   const pengguna = sesi.user.name ?? "";
 
   function csvSelesai(jumlah: number, rows: Ulasan[]) {
-    setTambahan((t) => [...t, ...rows]);
-    setToast(`Klasifikasi selesai — ${formatAngka(jumlah)} ulasan berhasil dijumlahkan ke korpus`);
+    setSemua((t) => [...t, ...rows]);
+    setToast(`Klasifikasi selesai — ${formatAngka(jumlah)} ulasan berhasil diklasifikasi oleh model`);
     setScreen("hasil");
   }
 
@@ -87,8 +84,8 @@ export default function Home() {
       <main>
         {screen === "uji" ? <UjiUlasan /> : null}
         {screen === "unggah" ? <UnggahCsv onDihasilkan={csvSelesai} /> : null}
-        {screen === "hasil" ? <Hasil ulasan={semua} /> : null}
-        {screen === "dashboard" ? <Dashboard ulasan={semua} /> : null}
+        {screen === "hasil" ? <Hasil ulasan={semua} onUnggah={() => setScreen("unggah")} /> : null}
+        {screen === "dashboard" ? <Dashboard ulasan={semua} onUnggah={() => setScreen("unggah")} /> : null}
       </main>
 
       {toast ? <Toast pesan={toast} onTutup={() => setToast(null)} /> : null}
