@@ -1,0 +1,49 @@
+from fastapi.testclient import TestClient
+
+from api.main import app
+
+CONTOH = {
+    "positif": "Dokternya sangat ramah, penjelasan mudah dipahami, dan pelayanan cepat tanggap.",
+    "netral": "Pelayanan biasa saja, dokter baik tapi antre obat agak lama.",
+    "negatif": "Antre ambil obat di farmasi lama sekali sampai berjam-jam, petugas tidak ramah.",
+}
+
+
+def test_health():
+    with TestClient(app) as c:
+        r = c.get("/health")
+        assert r.status_code == 200
+        assert set(r.json()["kelas"]) == {"NEGATIF", "NETRAL", "POSITIF"}
+
+
+def test_predict_positif_netral_dan_negatif():
+    with TestClient(app) as c:
+        p = c.post("/predict", json={"ulasan": CONTOH["positif"]}).json()
+        nt = c.post("/predict", json={"ulasan": CONTOH["netral"]}).json()
+        n = c.post("/predict", json={"ulasan": CONTOH["negatif"]}).json()
+        assert p["sentimen"] == "POSITIF"
+        assert nt["sentimen"] == "NETRAL"
+        assert n["sentimen"] == "NEGATIF"
+        assert 0 <= p["keyakinan"] <= 100
+        assert abs(sum(p["skor"].values()) - 100) < 0.5
+
+
+def test_predict_kosong_422():
+    with TestClient(app) as c:
+        assert c.post("/predict", json={"ulasan": "123 !!!"}).status_code == 422
+        assert c.post("/predict", json={}).status_code == 422
+
+
+def test_batch():
+    with TestClient(app) as c:
+        r = c.post("/predict/batch", json={"ulasan": [CONTOH["positif"], "###", CONTOH["negatif"]]})
+        assert r.status_code == 200
+        j = r.json()
+        assert [x["sentimen"] for x in j] == ["POSITIF", None, "NEGATIF"]
+        assert j[1]["error"]
+
+
+def test_tidak_ada_endpoint_retrain():
+    with TestClient(app) as c:
+        paths = {r.path for r in app.routes}
+        assert not any("train" in p for p in paths)
