@@ -2,21 +2,26 @@
 
 import { useState } from "react";
 import { BadgeSentimen, Tombol } from "@/components/ui";
-import { klasifikasiTeks } from "@/lib/csv";
 import { formatAngka, type Sentimen } from "@/lib/data";
 
 const MAX = 1000;
 
+interface HasilPrediksi {
+  sentimen: Sentimen;
+  keyakinan: number;
+  skor: Record<Sentimen, number>;
+}
+
 export function UjiUlasan() {
   const [teks, setTeks] = useState("");
   const [error, setError] = useState("");
-  const [hasil, setHasil] = useState<{
-    sentimen: Sentimen;
-    keyakinan: number;
-  } | null>(null);
+  const [memproses, setMemproses] = useState(false);
+  const [hasil, setHasil] = useState<HasilPrediksi | null>(null);
 
-  function analisis() {
-    if (!teks.trim()) {
+  async function analisis() {
+    if (memproses) return;
+    const isi = teks.trim();
+    if (!isi) {
       setError("Teks ulasan wajib diisi (maksimal 1.000 karakter).");
       return;
     }
@@ -24,12 +29,42 @@ export function UjiUlasan() {
       setError(`Melebihi batas sebanyak ${formatAngka(teks.length - MAX)} karakter.`);
       return;
     }
+
     setError("");
-    const kl = klasifikasiTeks(teks.trim());
-    setHasil({ sentimen: kl.sentimen, keyakinan: kl.keyakinan });
+    setMemproses(true);
+    try {
+      const res = await fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ulasan: isi }),
+      });
+
+      const body = (await res.json().catch(() => null)) as
+        | (HasilPrediksi & { error?: string })
+        | { error?: string }
+        | null;
+
+      if (!res.ok || !body || !("sentimen" in body)) {
+        setHasil(null);
+        setError(body?.error ?? "Gagal memproses ulasan pada layanan model.");
+        return;
+      }
+
+      setHasil({
+        sentimen: body.sentimen,
+        keyakinan: body.keyakinan,
+        skor: body.skor,
+      });
+    } catch {
+      setHasil(null);
+      setError("Terjadi kesalahan jaringan saat menghubungi server.");
+    } finally {
+      setMemproses(false);
+    }
   }
 
   function bersihkan() {
+    if (memproses) return;
     setTeks("");
     setHasil(null);
     setError("");
@@ -53,9 +88,8 @@ export function UjiUlasan() {
             }}
             placeholder="Tempel ulasan Google Maps di sini, misal: Antre obat lama sekali, petugas tidak ramah"
             aria-describedby="uji-hitung"
+            disabled={memproses}
           />
-          {/* Penghitung karakter diberi label eksplisit agar tidak terbaca
-              sebagai chip angka misterius */}
           <span
             className="counter"
             id="uji-hitung"
@@ -65,10 +99,10 @@ export function UjiUlasan() {
           </span>
         </div>
         <div className="action-row">
-          <Tombol varian="primary" onClick={analisis}>
-            Analisis
+          <Tombol varian="primary" onClick={analisis} disabled={memproses}>
+            {memproses ? "Menganalisis …" : "Analisis"}
           </Tombol>
-          <Tombol varian="secondary" onClick={bersihkan}>
+          <Tombol varian="secondary" onClick={bersihkan} disabled={memproses}>
             Bersihkan
           </Tombol>
         </div>
@@ -78,7 +112,6 @@ export function UjiUlasan() {
           </div>
         ) : null}
         {hasil ? (
-          // Kartu hasil: padding rapat, badge sentimen jadi elemen paling menonjol
           <div
             className="state-center"
             style={{ width: "100%", padding: 16, gap: 8, border: "1px solid var(--border)" }}
@@ -87,13 +120,18 @@ export function UjiUlasan() {
             <span className="jbm" style={{ fontWeight: 700, fontSize: 16 }}>
               Keyakinan {formatAngka(hasil.keyakinan)}%
             </span>
+            <span className="jbm" style={{ color: "var(--text-weak)", fontSize: 12 }}>
+              POSITIF {formatAngka(hasil.skor.POSITIF)}% &middot; NETRAL{" "}
+              {formatAngka(hasil.skor.NETRAL)}% &middot; NEGATIF{" "}
+              {formatAngka(hasil.skor.NEGATIF)}%
+            </span>
             {hasil.keyakinan < 60 ? (
               <span style={{ color: "var(--text-weak)", fontSize: 12 }}>
-                Belum yakin, coba ulasan lain.
+                Keyakinan relatif rendah, pertimbangkan tinjauan manual.
               </span>
             ) : null}
             <span style={{ color: "var(--text-weak)", fontSize: 12 }}>
-              Hasil klasifikasi kata kunci — contoh hasil simulasi, bukan model nyata.
+              Hasil klasifikasi model TF-IDF + Logistic Regression (FastAPI).
             </span>
           </div>
         ) : null}

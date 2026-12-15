@@ -1,4 +1,6 @@
-import { RUMAH_SAKIT, type Sentimen, type Ulasan } from "./data";
+import { RUMAH_SAKIT, type Ulasan } from "./data";
+
+export type BarisCsvValid = Omit<Ulasan, "sentimen" | "keyakinan">;
 
 // ===== Parser CSV minimal (baris terquoted sederhana) =====
 function parseCsv(text: string): string[][] {
@@ -38,11 +40,13 @@ const MSG_FORMAT =
   "Format berkas tidak sesuai. Gunakan CSV dengan kolom nama_tempat, bintang, dan ulasan.";
 const MSG_IDENTITAS = "Berkas memuat data identitas pengguna dan ditolak.";
 
-// Validasi + klasifikasi berkas CSV sesuai FR-02/FR-03.
-export function validasiCsv(
+// Validasi struktur berkas CSV sesuai kontrak FR-02 sebelum dikirim ke FastAPI.
+export function parseCsvUlasan(
   nama: string,
   isi: string
-): { ok: true; ulasan: Ulasan[]; jumlah: number } | { ok: false; error: string } {
+):
+  | { ok: true; baris: BarisCsvValid[]; jumlah: number }
+  | { ok: false; error: string } {
   if (!nama.toLowerCase().endsWith(".csv")) return { ok: false, error: MSG_FORMAT };
 
   const rows = parseCsv(isi);
@@ -51,22 +55,22 @@ export function validasiCsv(
   // Header harus persis 3 kolom sesuai kontrak FR-02.
   const header = rows[0].map((h) => h.trim().toLowerCase());
   const wajib = ["nama_tempat", "bintang", "ulasan"];
-  if (
-    header.length !== 3 ||
-    wajib.some((w) => !header.includes(w))
-  ) {
+  if (header.length !== 3 || wajib.some((w) => !header.includes(w))) {
     // Kolom identitas pengguna tertangkap sebelum ditolak format lain.
     const identitas = header.find((h) =>
       /^(nama_user|namauser|nama user|email|nik|no_telp|telepon|phone)$/.test(h)
     );
     return { ok: false, error: identitas ? MSG_IDENTITAS : MSG_FORMAT };
   }
+
   const idx = (col: string) => header.indexOf(col);
   const iT = idx("nama_tempat");
   const iB = idx("bintang");
   const iU = idx("ulasan");
 
-  const ulasan: Ulasan[] = [];
+  const bulanIni = new Date().getMonth();
+  const baris: BarisCsvValid[] = [];
+
   for (const r of rows.slice(1)) {
     const nama_tempat = (r[iT] ?? "").trim();
     const bintang = Number((r[iB] ?? "").trim());
@@ -80,20 +84,18 @@ export function validasiCsv(
     ) {
       return { ok: false, error: MSG_FORMAT };
     }
-    const hariIni = new Date();
-    const kl = klasifikasiTeks(teks);
-    ulasan.push({
+
+    baris.push({
       id_tempat: idUntukNama(nama_tempat),
       nama_tempat,
       bintang,
       ulasan: teks,
-      sentimen: kl.sentimen,
-      keyakinan: kl.keyakinan,
-      bulan: hariIni.getMonth(),
-      kata_kunci: kl.kata_kunci,
+      bulan: bulanIni,
+      kata_kunci: ekstrakKataKunci(teks),
     });
   }
-  return { ok: true, ulasan, jumlah: ulasan.length };
+
+  return { ok: true, baris, jumlah: baris.length };
 }
 
 function idUntukNama(nama: string): string {
@@ -103,27 +105,19 @@ function idUntukNama(nama: string): string {
   return cocok ? cocok.id : "RS-999";
 }
 
-// ===== Klasifikasi kata-kunci (dummy, jujur: bukan model nyata) =====
-const KATA_POSITIF = ["cepat", "ramah", "bersih", "lancar", "memuaskan"];
-const KATA_NEGATIF = ["lama", "mahal", "buruk", "tidak ramah", "tidak ", "kurang "];
-
-export function klasifikasiTeks(teks: string): {
-  sentimen: Sentimen;
-  keyakinan: number;
-  kata_kunci: string[];
-} {
-  const t = " " + teks.toLowerCase() + " ";
-  const pos = KATA_POSITIF.filter((k) => t.includes(k));
-  const neg = KATA_NEGATIF.filter((k) => t.includes(k));
+export function ekstrakKataKunci(teks: string): string[] {
+  const t = ` ${teks.toLowerCase()} `;
   const kw: string[] = [];
-  if (t.includes("lama")) kw.push("antre lama");
-  if (t.includes("ramah")) kw.push("tidak ramah");
-  const sentimen: Sentimen =
-    neg.length > pos.length ? "NEGATIF" : pos.length > 0 ? "POSITIF" : "NETRAL";
-  // keyakinan = bobot jumlah kata kunci, dekoratif (data ilustrasi)
-  const keyakinan = Math.min(
-    95,
-    Math.max(45, 52 + (sentimen === "NETRAL" ? 0 : 8 * (pos.length + neg.length)))
-  );
-  return { sentimen, keyakinan, kata_kunci: kw };
+  if (t.includes("lama") || t.includes("antre")) kw.push("antre lama");
+  if (
+    t.includes("tidak ramah") ||
+    t.includes("kurang ramah") ||
+    t.includes("judes") ||
+    t.includes("ketus")
+  ) {
+    kw.push("tidak ramah");
+  }
+  if (t.includes("obat") || t.includes("farmasi")) kw.push("obat");
+  if (t.includes("mahal")) kw.push("mahal");
+  return kw;
 }

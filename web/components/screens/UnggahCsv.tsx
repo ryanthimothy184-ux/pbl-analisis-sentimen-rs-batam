@@ -3,8 +3,16 @@
 import { useRef, useState } from "react";
 import { Tombol } from "@/components/ui";
 import { IcUpload } from "@/components/icons";
-import { validasiCsv } from "@/lib/csv";
-import { formatAngka, type Ulasan } from "@/lib/data";
+import { parseCsvUlasan } from "@/lib/csv";
+import { formatAngka, type Sentimen, type Ulasan } from "@/lib/data";
+
+const UKURAN_CHUNK = 500;
+
+interface BatchItem {
+  sentimen: Sentimen | null;
+  keyakinan: number | null;
+  error?: string | null;
+}
 
 export function UnggahCsv({
   onDihasilkan,
@@ -16,40 +24,76 @@ export function UnggahCsv({
   const [drag, setDrag] = useState(false);
   const [namaFile, setNamaFile] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  const rowsRef = useRef<Ulasan[]>([]);
 
-  function mulaiProses(nama: string, isi: string) {
-    const hasil = validasiCsv(nama, isi);
-    if (!hasil.ok) {
-      setError(hasil.error);
+  async function mulaiProses(nama: string, isi: string) {
+    if (proses) return;
+    const parsed = parseCsvUlasan(nama, isi);
+    if (!parsed.ok) {
+      setError(parsed.error);
       return;
     }
+
     setError("");
     setNamaFile(nama);
-    rowsRef.current = hasil.ulasan;
-    setProses({ selesai: 0, jumlah: hasil.jumlah });
-    const total = hasil.jumlah;
-    let selesai = 0;
-    const langkah = Math.max(1, Math.ceil(total / 18));
-    const id = setInterval(() => {
-      selesai = Math.min(total, selesai + langkah);
-      if (selesai >= total) {
-        clearInterval(id);
-        setProses({ selesai: total, jumlah: total });
-        setTimeout(() => {
-          const rows = rowsRef.current;
+    const total = parsed.jumlah;
+    setProses({ selesai: 0, jumlah: total });
+
+    try {
+      const hasilUlasan: Ulasan[] = [];
+
+      for (let i = 0; i < total; i += UKURAN_CHUNK) {
+        const potongan = parsed.baris.slice(i, i + UKURAN_CHUNK);
+        const res = await fetch("/api/predict/batch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ulasan: potongan.map((b) => b.ulasan) }),
+        });
+
+        const body = (await res.json().catch(() => null)) as
+          | { hasil?: BatchItem[]; error?: string }
+          | null;
+
+        if (!res.ok || !Array.isArray(body?.hasil)) {
           setProses(null);
-          onDihasilkan(rows.length, rows);
-        }, 400);
-      } else {
-        setProses({ selesai, jumlah: total });
+          setError(body?.error ?? "Gagal memproses berkas CSV di layanan model.");
+          return;
+        }
+
+        potongan.forEach((baris, idx) => {
+          const pred = body.hasil?.[idx];
+          if (!pred || !pred.sentimen || pred.keyakinan === null) return;
+          hasilUlasan.push({
+            ...baris,
+            sentimen: pred.sentimen,
+            keyakinan: Math.round(pred.keyakinan),
+          });
+        });
+
+        setProses({
+          selesai: Math.min(total, i + potongan.length),
+          jumlah: total,
+        });
       }
-    }, 150);
+
+      if (hasilUlasan.length === 0) {
+        setProses(null);
+        setError("Semua ulasan pada berkas tidak memuat kata yang dapat dianalisis.");
+        return;
+      }
+
+      setProses(null);
+      onDihasilkan(hasilUlasan.length, hasilUlasan);
+    } catch {
+      setProses(null);
+      setError("Terjadi kesalahan jaringan saat mengirim berkas ke server.");
+    }
   }
 
   function ambilFile(f: File) {
     f.text().then(
-      (isi) => mulaiProses(f.name, isi),
+      (isi) => {
+        void mulaiProses(f.name, isi);
+      },
       () => setError("Berkas gagal dibaca. Coba pilih ulang berkasnya.")
     );
   }
@@ -64,6 +108,7 @@ export function UnggahCsv({
             type="file"
             accept=".csv,text/csv"
             style={{ display: "none" }}
+            disabled={proses !== null}
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) ambilFile(f);
@@ -81,7 +126,7 @@ export function UnggahCsv({
               e.preventDefault();
               setDrag(false);
               const f = e.dataTransfer.files?.[0];
-              if (f) ambilFile(f);
+              if (f && !proses) ambilFile(f);
             }}
             style={{ borderStyle: drag ? "solid" : "dashed" }}
           >
@@ -90,6 +135,7 @@ export function UnggahCsv({
             <Tombol
               varian="primary"
               type="button"
+              disabled={proses !== null}
               onClick={() => fileRef.current?.click()}
             >
               Pilih berkas
@@ -112,7 +158,6 @@ export function UnggahCsv({
 
         {proses ? (
           <div className="form-panel" role="status">
-            {/* Skeleton pratinjau baris (Gambar 6 - Memproses ulasan) */}
             <div className="skeleton" aria-hidden="true" style={{ display: "grid", gap: 8 }}>
               <div className="sbar" style={{ width: "38%", height: 14 }} />
               <div className="sbar" style={{ width: "82%", height: 14 }} />
@@ -149,7 +194,7 @@ export function UnggahCsv({
             </li>
           </ul>
           <p style={{ margin: 0, color: "var(--text-weak)", fontSize: 12 }}>
-            Berkas diproses murni di peramban — tidak dikirim ke server.
+            Struktur CSV divalidasi di peramban, lalu teks ulasan diklasifikasikan oleh model FastAPI.
           </p>
         </div>
       </div>
