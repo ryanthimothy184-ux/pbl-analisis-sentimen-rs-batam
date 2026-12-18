@@ -17,7 +17,7 @@ const pts = PT_Sans({
 export const metadata = {
   title: "Analisis Sentimen RS Batam",
   description:
-    "Analisis sentimen ulasan Google Maps rumah sakit di Kota Batam — antarmuka untuk admin/an analis non-teknis. Hasil klasifikasi berasal dari model TF-IDF + Logistic Regression.",
+    "Analisis sentimen ulasan Google Maps rumah sakit di Kota Batam — antarmuka untuk admin/an analis non-teknis. Hasil klasifikasi berasal dari model TF-IDF + LinearSVC.",
 };
 
 export default function RootLayout({

@@ -131,7 +131,7 @@ export function UjiUlasan() {
               </span>
             ) : null}
             <span style={{ color: "var(--text-weak)", fontSize: 12 }}>
-              Hasil klasifikasi model TF-IDF + Logistic Regression (FastAPI).
+              Hasil klasifikasi model TF-IDF + LinearSVC (FastAPI).
             </span>
           </div>
         ) : null}
