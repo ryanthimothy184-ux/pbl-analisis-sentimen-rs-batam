@@ -60,3 +60,45 @@ sentimen-analisis/
 ├── VERSION                  # Versi rilis proyek
 └── README.md                # Dokumentasi utama repositori
 ```
+
+---
+
+## 🚀 Cara Menjalankan
+
+Proyek ini terdiri dari tiga bagian yang berdiri sendiri: **backend inferensi (FastAPI)**, **frontend (Next.js)**, dan **pelatihan model offline (Python)**.
+
+### 1. Backend Inferensi — FastAPI (port 8000)
+
+Jalankan dari root repo:
+
+```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r api/requirements.txt
+
+uvicorn api.main:app --reload --port 8000           # atau: python api/main.py
+```
+
+Dokumentasi interaktif: <http://localhost:8000/docs>
+
+Di Windows bisa tanpa mengingat perintah: `scripts\start-api.bat`, atau `scripts\start-api.ps1 -Reload`.
+
+### 2. Frontend — Next.js (port 3000)
+
+```bash
+cd web
+pnpm install
+pnpm dev
+```
+
+Buka <http://localhost:3000>. Migrasi database (Drizzle + MySQL) dijelaskan di `web/backend-auth.md`.
+
+### 3. Pelatihan Model — offline
+
+```bash
+pip install -r requirements.txt
+python src/model_training.py
+```
+
+Artefak hasil pelatihan disimpan di `models/`. Detail endpoint dan konfigurasi API ada di `api/README.md`.
+
+> **Catatan:** `scikit-learn` harus **1.6.1** (versi saat `models/baseline_model.joblib` dilatih). Versi lain memunculkan `InconsistentVersionWarning`.
