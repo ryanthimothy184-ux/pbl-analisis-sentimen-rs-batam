@@ -28,8 +28,7 @@ def _path_artefak(nama_env: str, bawaan: Path) -> Path:
     return path if path.is_absolute() else (ROOT / path)
 
 
-MODEL_PATH = _path_artefak("MODEL_PATH", ROOT / "models" / "model.pkl")
-TFIDF_PATH = _path_artefak("TFIDF_PATH", ROOT / "models" / "tfidf.pkl")
+MODEL_PATH = _path_artefak("MODEL_PATH", ROOT / "models" / "baseline_model.joblib")
 
 
 def _muat_pickle(path: Path, label: str) -> Any:
@@ -41,12 +40,18 @@ def _muat_pickle(path: Path, label: str) -> Any:
     try:
         with open(path, "rb") as f:
             return pickle.load(f)
-    except Exception as exc:  # pickle rusak atau versi scikit-learn tidak cocok
-        raise RuntimeError(
-            f"Gagal memuat artefak {label} dari {path}: {exc}. "
-            "Pastikan scikit-learn sama dengan versi saat model dilatih "
-            "(lihat api/requirements.txt)."
-        ) from exc
+    except (pickle.UnpicklingError, EOFError, ValueError) as exc:
+        # .joblib disimpan via joblib.dump (kompresi), bukan plain pickle.
+        try:
+            import joblib
+
+            return joblib.load(path)
+        except Exception as exc2:
+            raise RuntimeError(
+                f"Gagal memuat artefak {label} dari {path}: {exc2}. "
+                "Pastikan scikit-learn sama dengan versi saat model dilatih "
+                "(lihat api/requirements.txt)."
+            ) from exc2
 
 
 @dataclass
@@ -58,10 +63,19 @@ class Prediksi:
 
 
 class SentimenModel:
-    def __init__(self, model_path: Path = MODEL_PATH, tfidf_path: Path = TFIDF_PATH):
+    def __init__(self, model_path: Path = MODEL_PATH):
         # Artefak ini dihasilkan sendiri oleh tim dari notebook training (tepercaya).
-        self.clf = _muat_pickle(model_path, "model")
-        self.tfidf = _muat_pickle(tfidf_path, "TF-IDF")
+        # Satu file pipeline utuh: TfidfVectorizer ("tfidf") -> LinearSVC ("svm").
+        pipeline = _muat_pickle(model_path, "model")
+        try:
+            self.tfidf = pipeline.named_steps["tfidf"]
+            self.clf = pipeline.named_steps["svm"]
+        except (AttributeError, KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError(
+                f"Artefak model di {model_path} bukan Pipeline scikit-learn dengan "
+                "step 'tfidf' (TfidfVectorizer) dan 'svm' (classifier). "
+                f"Ditemukan: {type(pipeline).__name__}."
+            ) from exc
         # Unpickle scikit-learn bisa memicu import numpy.f2py yang menurunkan
         # re._MAXCACHE; pulihkan agar stemming Sastrawi tetap cepat.
         pulihkan_cache_regex()

@@ -5,7 +5,7 @@
 
 ## 1. Prinsip Arsitektur & Batasan Ruang Lingkup
 Repositori ini menerapkan pemisahan penuh (*decoupled architecture*) antara **pelatihan model (offline)** dan **layanan aplikasi produksi (online)**:
-* **Pelatihan Model Offline (`notebook/`):** Seluruh proses *scraping*, pelabelan, *training*, *tuning*, dan evaluasi model **TF-IDF + SVM** dilakukan **di luar aplikasi** (menggunakan Google Colab / Jupyter Notebook) hingga menghasilkan artefak terlatih (`models/baseline_svm_tfidf.joblib`). **Aplikasi web maupun FastAPI dilarang keras memiliki fitur atau endpoint untuk melatih ulang (*retrain*) model.**
+* **Pelatihan Model Offline (`notebook/`):** Seluruh proses *scraping*, pelabelan, *training*, *tuning*, dan evaluasi model **TF-IDF + SVM** dilakukan **di luar aplikasi** (menggunakan Google Colab / Jupyter Notebook) hingga menghasilkan artefak terlatih (`models/baseline_model.joblib`: `Pipeline(TfidfVectorizer ngram=1,2 → LinearSVC C=1.0)`). **Aplikasi web maupun FastAPI dilarang keras memiliki fitur atau endpoint untuk melatih ulang (*retrain*) model.**
 * **Backend Inferensi (`api/` atau `src/`):** Layanan **FastAPI** hanya bertugas memuat artefak `.joblib` yang sudah dilatih, menjalankan *preprocessing* teks masuk, dan mengembalikan hasil prediksi ke *frontend*.
 * **Frontend Web (`web/`):** Aplikasi **Next.js (App Router)** sebagai antarmuka pengguna (Admin/Analis) yang berkomunikasi dengan FastAPI melalui HTTP REST API.
 * **Database:** PostgreSQL untuk penyimpanan akun pengguna dan riwayat hasil prediksi.

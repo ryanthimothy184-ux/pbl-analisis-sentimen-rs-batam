@@ -7,7 +7,7 @@ from api.model_service import ROOT, _path_artefak
 
 CONTOH = {
     "positif": "Dokternya sangat ramah, penjelasan mudah dipahami, dan pelayanan cepat tanggap.",
-    "netral": "Pelayanan biasa saja, dokter baik tapi antre obat agak lama.",
+    "netral": "Pelayanan rumah sakit standar saja, biasa seperti rumah sakit pada umumnya.",
     "negatif": "Antre ambil obat di farmasi lama sekali sampai berjam-jam, petugas tidak ramah.",
 }
 
@@ -55,7 +55,7 @@ def test_tidak_ada_endpoint_retrain():
 def test_health_menyertakan_info_model():
     with TestClient(app) as c:
         j = c.get("/health").json()
-        assert j["model"] == "LogisticRegression"
+        assert j["model"] == "LinearSVC"
         assert j["jumlah_fitur"] and j["jumlah_fitur"] > 0
 
 
@@ -68,5 +68,5 @@ def test_batas_validasi_input():
 
 
 def test_env_path_relatif_dihitung_dari_root(monkeypatch):
-    monkeypatch.setenv("MODEL_PATH", "models/model.pkl")
-    assert _path_artefak("MODEL_PATH", Path("/tmp/tidak-dipakai")) == ROOT / "models" / "model.pkl"
+    monkeypatch.setenv("MODEL_PATH", "models/baseline_model.joblib")
+    assert _path_artefak("MODEL_PATH", Path("/tmp/tidak-dipakai")) == ROOT / "models" / "baseline_model.joblib"

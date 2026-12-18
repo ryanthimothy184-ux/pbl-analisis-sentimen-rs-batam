@@ -1,7 +1,6 @@
 # API Inferensi (FastAPI)
 
-Layanan yang memuat `models/model.pkl` (**LogisticRegression**) dan `models/tfidf.pkl`
-(TF-IDF 1–2 gram, `min_df=2`, `sublinear_tf=True`, 12.710 fitur), menjalankan
+Layanan yang memuat `models/baseline_model.joblib` (`Pipeline(TfidfVectorizer ngram=1,2 → LinearSVC C=1.0)` — TF-IDF 1–2 gram, `min_df=2`, `sublinear_tf=True`, 32.312 fitur), menjalankan
 preprocessing yang sama dengan notebook, lalu mengembalikan sentimen.
 **Tidak ada endpoint retrain** (sesuai `web/AGENTS.md`).
 
@@ -52,8 +51,8 @@ Contoh respons `/health`:
 ```json
 {"status": "ok",
  "kelas": ["NEGATIF", "NETRAL", "POSITIF"],
- "model": "LogisticRegression",
- "jumlah_fitur": 12710}
+ "model": "LinearSVC",
+ "jumlah_fitur": 32312}
 ```
 
 Contoh respons `/predict`:
@@ -64,9 +63,7 @@ Contoh respons `/predict`:
 ```
 
 - `sentimen`: `POSITIF` / `NETRAL` / `NEGATIF` (sama dengan tipe `Sentimen` di `web/lib/data.ts`).
-- `keyakinan`: persen 0-100 dari `predict_proba` (LogisticRegression), jadi ini
-  probabilitas model yang sebenarnya. Untuk model tanpa `predict_proba`, dipakai
-  softmax dari `decision_function` sebagai perkiraan.
+- `keyakinan`: persen 0-100 dari `predict_proba` (LinearSVC tidak punya `predict_proba`, jadi dipakai softmax dari `decision_function` sebagai perkiraan).
 - Ulasan yang kosong setelah preprocessing: `/predict` -> HTTP 422; `/predict/batch` ->
   item tersebut berisi `error`, item lain tetap diproses.
 - Jika model gagal dimuat, endpoint mengembalikan HTTP 503 (bukan error 500 acak).
@@ -76,8 +73,7 @@ Contoh respons `/predict`:
 | Variabel | Default | Fungsi |
 | --- | --- | --- |
 | `CORS_ORIGINS` | `http://localhost:3000` | Origin web yang diizinkan (pisahkan dengan koma) |
-| `MODEL_PATH` | `models/model.pkl` | Lokasi model (relatif dihitung dari root repo) |
-| `TFIDF_PATH` | `models/tfidf.pkl` | Lokasi TF-IDF (relatif dihitung dari root repo) |
+| `MODEL_PATH` | `models/baseline_model.joblib` | Lokasi model (unified pipeline TfidfVectorizer → LinearSVC) (relatif dihitung dari root repo) |
 | `API_HOST` | `127.0.0.1` | Host saat dijalankan via `python api/main.py` |
 | `API_PORT` | `8000` | Port saat dijalankan via `python api/main.py` |
 
