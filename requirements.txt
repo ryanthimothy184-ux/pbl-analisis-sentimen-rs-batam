@@ -1,0 +1,9 @@
+# Dependencies untuk pelatihan model offline (src/model_training.py, notebooks/)
+# dan inferensi (api/). Pin scikit-learn 1.6.1 agar artefak
+# models/baseline_model.joblib (Pipeline TF-IDF ngram 1-2 + LinearSVC)
+# dimuat tanpa InconsistentVersionWarning.
+scikit-learn==1.6.1
+numpy
+pandas
+Sastrawi==1.0.1
+joblib

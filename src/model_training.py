@@ -4,7 +4,7 @@ Menjaga pemisahan arsitektur sesuai web/AGENTS.md: seluruh pelatihan
 dilakukan secara offline di sini dan mengekspor artefak ke models/.
 
 Jalankan dari root repo:
-    .venv/Scripts/python.exe notebook/train_model.py
+    .venv/Scripts/python.exe src/model_training.py
 """
 
 from __future__ import annotations

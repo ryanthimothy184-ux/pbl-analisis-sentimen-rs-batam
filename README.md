@@ -43,12 +43,20 @@ Proyek ini dikembangkan untuk memenuhi mata kuliah **IF314 Proyek Inovasi Agile*
 ## 📁 Struktur Repositori
 
 ```text
-pbl-analisis-sentimen-rs-batam/
-├── data/                    # Dokumentasi struktur dataset & tautan penyimpanan terbatas
-├── dokumentasi/             # Dokumen laporan kemajuan, RPP, slide presentasi, & diagram
-├── notebook/                # Jupyter/Colab notebooks (eksplorasi, preprocessing, check_typo, training)
-├── src/                     # Modul skrip pra-pemrosesan, pelatihan, dan inferensi (tahap integrasi)
-├── app/                     # Kode sumber aplikasi web & dashboard visualisasi (tahap integrasi)
-├── models/                  # Metadata & konfigurasi artefak model terlatih
-├── scrapping_data_opsi.md   # Dokumentasi teknis proses scraping data ulasan
+sentimen-analisis/
+├── .github/workflows/       # CI: pytest api saat push/PR
+├── api/                     # Backend FastAPI (inferensi): main.py, preprocessing.py, model_service.py, tests/
+├── data/
+│   ├── raw/                 # Ulasan mentah hasil scraping (immutable)
+│   ├── processed/           # Dataset bersih & berlabel untuk modeling
+│   └── testing/             # Data uji terpisah
+├── dokumentasi/             # Laporan kemajuan, RPP, slide, bedah proyek, scrapping_data_opsi.md
+├── models/                  # Artefak model terlatih (baseline_model.joblib)
+├── notebooks/               # Jupyter/Colab: eksplorasi, preprocessing, check_typo, training
+├── scripts/                 # start-api / stop-api (.bat + .ps1)
+├── src/                     # Kode reusable pelatihan offline (model_training.py)
+├── web/                     # Frontend Next.js (App Router)
+├── requirements.txt         # Dependensi pelatihan offline & inferensi (sklearn 1.6.1)
+├── VERSION                  # Versi rilis proyek
 └── README.md                # Dokumentasi utama repositori
+```

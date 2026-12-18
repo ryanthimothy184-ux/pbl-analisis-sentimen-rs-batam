@@ -3,8 +3,8 @@
   Menghentikan layanan FastAPI proyek Analisis Sentimen RS Batam.
 
 .CONTOH
-  .\stop-api.ps1            # port 8000
-  .\stop-api.ps1 -Port 8001
+  .\scripts\stop-api.ps1            # port 8000
+  .\scripts\stop-api.ps1 -Port 8001
 #>
 [CmdletBinding()]
 param([int]$Port = 8000)

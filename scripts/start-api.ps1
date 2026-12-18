@@ -3,9 +3,9 @@
   Menjalankan layanan FastAPI (api/) proyek Analisis Sentimen RS Batam.
 
 .CONTOH
-  .\start-api.ps1                 # http://127.0.0.1:8000
-  .\start-api.ps1 -Port 8001      # port lain
-  .\start-api.ps1 -Reload         # auto-restart saat kode berubah
+  .\scripts\start-api.ps1                 # http://127.0.0.1:8000
+  .\scripts\start-api.ps1 -Port 8001      # port lain
+  .\scripts\start-api.ps1 -Reload         # auto-restart saat kode berubah
 #>
 [CmdletBinding()]
 param(
@@ -15,7 +15,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$root = Split-Path -Parent $scriptDir  # skrip ada di scripts/, root repo satu level di atas
 Set-Location $root
 Write-Host "Repo : $root"
 
@@ -37,8 +38,8 @@ if ($busy) {
     $procId = ($busy | Select-Object -First 1).OwningProcess
     $nama = (Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName
     Write-Host "Port $Port sudah dipakai PID $procId ($nama)." -ForegroundColor Red
-    Write-Host "Hentikan : .\stop-api.ps1 -Port $Port"
-    Write-Host "Port lain: .\start-api.ps1 -Port 8001"
+    Write-Host "Hentikan : .\scripts\stop-api.ps1 -Port $Port"
+    Write-Host "Port lain: .\scripts\start-api.ps1 -Port 8001"
     exit 1
 }
 
