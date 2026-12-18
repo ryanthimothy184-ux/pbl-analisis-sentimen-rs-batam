@@ -1,6 +1,9 @@
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from api.main import app
+from api.model_service import ROOT, _path_artefak
 
 CONTOH = {
     "positif": "Dokternya sangat ramah, penjelasan mudah dipahami, dan pelayanan cepat tanggap.",
@@ -47,3 +50,23 @@ def test_tidak_ada_endpoint_retrain():
     with TestClient(app) as c:
         paths = {r.path for r in app.routes}
         assert not any("train" in p for p in paths)
+
+
+def test_health_menyertakan_info_model():
+    with TestClient(app) as c:
+        j = c.get("/health").json()
+        assert j["model"] == "LogisticRegression"
+        assert j["jumlah_fitur"] and j["jumlah_fitur"] > 0
+
+
+def test_batas_validasi_input():
+    with TestClient(app) as c:
+        assert c.post("/predict", json={"ulasan": "a" * 5001}).status_code == 422
+        assert c.post("/predict/batch", json={"ulasan": []}).status_code == 422
+        assert c.post("/predict/batch", json={"ulasan": ["ok"] * 1001}).status_code == 422
+        assert c.post("/predict/batch", json={"ulasan": ["a" * 5001]}).status_code == 422
+
+
+def test_env_path_relatif_dihitung_dari_root(monkeypatch):
+    monkeypatch.setenv("MODEL_PATH", "models/model.pkl")
+    assert _path_artefak("MODEL_PATH", Path("/tmp/tidak-dipakai")) == ROOT / "models" / "model.pkl"
