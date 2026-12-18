@@ -24,6 +24,9 @@
 .DS_Store
 *.pem
 
+# package manager (proyek ini pakai pnpm)
+package-lock.json
+
 # debug
 npm-debug.log*
 yarn-debug.log*
