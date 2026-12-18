@@ -14,9 +14,105 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+
+def pulihkan_cache_regex() -> None:
+    """Kembalikan batas cache regex Python ke bawaan CPython (512).
+
+    ``numpy.f2py.crackfortran`` (ikut terimpor lewat scikit-learn saat model
+    di-unpickle) menurunkan ``re._MAXCACHE`` menjadi 50. Sastrawi memakai
+    puluhan pola regex berbeda, jadi cache sekecil itu terus dibuang dan
+    regex dikompilasi ulang terus-menerus — stemming menjadi sangat lambat.
+    """
+    if re._MAXCACHE < 512:  # type: ignore[attr-defined]
+        re._MAXCACHE = 512  # type: ignore[attr-defined]
+
+from Sastrawi.Stemmer.Cache.ArrayCache import ArrayCache
+from Sastrawi.Stemmer.CachedStemmer import CachedStemmer
+from Sastrawi.Stemmer.Context.Removal import Removal
+from Sastrawi.Stemmer.Context.Visitor.AbstractDisambiguatePrefixRule import (
+    AbstractDisambiguatePrefixRule,
+)
+from Sastrawi.Stemmer.Context.Visitor.RemoveDerivationalSuffix import RemoveDerivationalSuffix
+from Sastrawi.Stemmer.Context.Visitor.RemoveInflectionalParticle import RemoveInflectionalParticle
+from Sastrawi.Stemmer.Context.Visitor.RemoveInflectionalPossessivePronoun import (
+    RemoveInflectionalPossessivePronoun,
+)
+from Sastrawi.Stemmer.Context.Visitor.RemovePlainPrefix import RemovePlainPrefix
+from Sastrawi.Stemmer.Stemmer import Stemmer
 from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
 
 RESOURCES = Path(__file__).parent / "resources"
+
+
+class _KamusCepat:
+    """Kamus kata dasar Sastrawi dengan pencarian O(1).
+
+    ArrayDictionary bawaan Sastrawi menyimpan ~30 ribu kata dasar di ``list``
+    dan ``contains()`` memakai ``word in list`` (pencarian linear). Akibatnya
+    satu kata bisa butuh puluhan milidetik sampai >1 detik. ``frozenset``
+    membuat pencarian konstan tanpa mengubah hasil stemming sedikit pun.
+    """
+
+    def __init__(self, kata: list[str]):
+        self._kata = frozenset(kata)
+
+    def contains(self, word: str) -> bool:
+        return word in self._kata
+
+    def count(self) -> int:
+        return len(self._kata)
+
+
+def _hapus_bagian(kata: str, bagian: str) -> str:
+    """Setara ``re.sub(bagian, '', kata, 1)`` untuk string huruf kecil a-z.
+
+    Sastrawi memanggil ``re.sub`` dengan pola dinamis (kata hasil lepasan
+    afiks). Pola yang terus berubah membuat cache regex Python (512 entri)
+    meleset dan regex dikompilasi ulang ratusan ribu kali — stemming jadi
+    lambat. Karena ``bagian`` selalu huruf a-z murni, penggantian literal
+    memberi hasil yang identik.
+    """
+    if not bagian:
+        return kata
+    return kata.replace(bagian, "", 1)
+
+
+def _buat_visit_afiks(jenis: str):
+    """Pabrik method ``visit`` pengganti untuk visitor afiks Sastrawi."""
+
+    def visit(self, context) -> None:
+        hasil = self.remove(context.current_word)
+        if hasil != context.current_word:
+            removed_part = _hapus_bagian(context.current_word, hasil)
+            context.add_removal(Removal(self, context.current_word, hasil, removed_part, jenis))
+            context.current_word = hasil
+
+    return visit
+
+
+def _visit_prefix_disambiguator(self, context) -> None:
+    """Pengganti ``AbstractDisambiguatePrefixRule.visit`` tanpa regex dinamis."""
+    hasil = None
+    for disambiguator in self.disambiguators:
+        hasil = disambiguator.disambiguate(context.current_word)
+        if context.dictionary.contains(hasil):
+            break
+    if not hasil:
+        return
+    removed_part = _hapus_bagian(context.current_word, hasil)
+    context.add_removal(Removal(self, context.current_word, hasil, removed_part, "DP"))
+    context.current_word = hasil
+
+
+def _pasang_visit_cepat() -> None:
+    RemoveDerivationalSuffix.visit = _buat_visit_afiks("DS")
+    RemoveInflectionalParticle.visit = _buat_visit_afiks("P")
+    RemoveInflectionalPossessivePronoun.visit = _buat_visit_afiks("PP")
+    RemovePlainPrefix.visit = _buat_visit_afiks("DP")
+    AbstractDisambiguatePrefixRule.visit = _visit_prefix_disambiguator
+
+
+_pasang_visit_cepat()
 
 BUKAN_NAMA = (
     r"(?:Umum|Gigi|Spesialis|Anak|Bedah|Jaga|Kandungan|Saraf|Mata|Jantung|Paru|"
@@ -76,7 +172,15 @@ def _muat_stopword() -> frozenset[str]:
 
 
 STOP_WORDS = _muat_stopword()
-_stemmer = StemmerFactory().create_stemmer()
+
+
+def _buat_stemmer() -> CachedStemmer:
+    """Stemmer Sastrawi dengan kamus kata dasar ber-lookup cepat (set)."""
+    kamus = _KamusCepat(StemmerFactory().get_words())
+    return CachedStemmer(ArrayCache(), Stemmer(kamus))
+
+
+_stemmer = _buat_stemmer()
 
 
 @lru_cache(maxsize=50_000)

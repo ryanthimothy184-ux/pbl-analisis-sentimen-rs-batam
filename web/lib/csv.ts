@@ -2,8 +2,12 @@ import { RUMAH_SAKIT, type Ulasan } from "./data";
 
 export type BarisCsvValid = Omit<Ulasan, "sentimen" | "keyakinan">;
 
+export const MAKS_UKURAN_BYTE = 20 * 1024 * 1024; // 20 MB
+export const MAKS_BARIS = 20000;
+const MAKS_PANJANG_ULASAN = 5000; // selaras dengan batas di /api/predict/batch
+
 // ===== Parser CSV minimal (baris terquoted sederhana) =====
-function parseCsv(text: string): string[][] {
+function parseCsv(text: string, pemisah: string): string[][] {
   const rows: string[][] = [];
   let cur: string[] = [];
   let field = "";
@@ -18,7 +22,7 @@ function parseCsv(text: string): string[][] {
         } else inQuotes = false;
       } else field += c;
     } else if (c === '"') inQuotes = true;
-    else if (c === ",") {
+    else if (c === pemisah) {
       cur.push(field);
       field = "";
     } else if (c === "\n" || c === "\r") {
@@ -48,9 +52,20 @@ export function parseCsvUlasan(
   | { ok: true; baris: BarisCsvValid[]; jumlah: number }
   | { ok: false; error: string } {
   if (!nama.toLowerCase().endsWith(".csv")) return { ok: false, error: MSG_FORMAT };
+  if (isi.length > MAKS_UKURAN_BYTE) {
+    return { ok: false, error: "Ukuran berkas melebihi 20 MB." };
+  }
 
-  const rows = parseCsv(isi);
+  // Excel sering menambah BOM di awal berkas dan memakai titik koma di Indonesia.
+  const bersih = isi.replace(/^\uFEFF/, "");
+  const barisPertama = bersih.split(/\r?\n/, 1)[0] ?? "";
+  const pemisah = barisPertama.includes(";") && !barisPertama.includes(",") ? ";" : ",";
+
+  const rows = parseCsv(bersih, pemisah);
   if (rows.length < 2) return { ok: false, error: MSG_FORMAT };
+  if (rows.length - 1 > MAKS_BARIS) {
+    return { ok: false, error: `Maksimal ${MAKS_BARIS} ulasan per berkas.` };
+  }
 
   // Header harus persis 3 kolom sesuai kontrak FR-02.
   const header = rows[0].map((h) => h.trim().toLowerCase());
@@ -71,18 +86,23 @@ export function parseCsvUlasan(
   const bulanIni = new Date().getMonth();
   const baris: BarisCsvValid[] = [];
 
-  for (const r of rows.slice(1)) {
+  for (let n = 1; n < rows.length; n++) {
+    const r = rows[n];
     const nama_tempat = (r[iT] ?? "").trim();
     const bintang = Number((r[iB] ?? "").trim());
     const teks = (r[iU] ?? "").trim();
-    if (
-      !nama_tempat ||
-      !Number.isFinite(bintang) ||
-      bintang < 1 ||
-      bintang > 5 ||
-      !teks
-    ) {
-      return { ok: false, error: MSG_FORMAT };
+    const lokasi = `Data ke-${n}`;
+
+    if (!nama_tempat) return { ok: false, error: `${lokasi}: nama_tempat kosong.` };
+    if (!Number.isFinite(bintang) || bintang < 1 || bintang > 5) {
+      return { ok: false, error: `${lokasi}: bintang harus berupa angka 1–5.` };
+    }
+    if (!teks) return { ok: false, error: `${lokasi}: teks ulasan kosong.` };
+    if (teks.length > MAKS_PANJANG_ULASAN) {
+      return {
+        ok: false,
+        error: `${lokasi}: teks ulasan melebihi ${MAKS_PANJANG_ULASAN} karakter.`,
+      };
     }
 
     baris.push({

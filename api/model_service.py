@@ -6,20 +6,53 @@ import os
 import pickle
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
-from .preprocessing import preprocess
+from .preprocessing import preprocess, pulihkan_cache_regex
 
 ROOT = Path(__file__).resolve().parent.parent
-MODEL_PATH = Path(os.getenv("MODEL_PATH", ROOT / "models" / "model.pkl"))
-TFIDF_PATH = Path(os.getenv("TFIDF_PATH", ROOT / "models" / "tfidf.pkl"))
+
+
+def _path_artefak(nama_env: str, bawaan: Path) -> Path:
+    """Path dari environment variable; path relatif dihitung dari root repo.
+
+    Tanpa ini, path relatif mengikuti CWD sehingga `python api/main.py`,
+    `uvicorn` dari folder lain, atau pytest bisa memuat file yang salah.
+    """
+    nilai = os.getenv(nama_env, "").strip()
+    if not nilai:
+        return bawaan
+    path = Path(nilai).expanduser()
+    return path if path.is_absolute() else (ROOT / path)
+
+
+MODEL_PATH = _path_artefak("MODEL_PATH", ROOT / "models" / "model.pkl")
+TFIDF_PATH = _path_artefak("TFIDF_PATH", ROOT / "models" / "tfidf.pkl")
+
+
+def _muat_pickle(path: Path, label: str) -> Any:
+    if not path.is_file():
+        raise RuntimeError(
+            f"Artefak {label} tidak ditemukan di {path}. "
+            "Pastikan file model sudah ada atau atur MODEL_PATH/TFIDF_PATH."
+        )
+    try:
+        with open(path, "rb") as f:
+            return pickle.load(f)
+    except Exception as exc:  # pickle rusak atau versi scikit-learn tidak cocok
+        raise RuntimeError(
+            f"Gagal memuat artefak {label} dari {path}: {exc}. "
+            "Pastikan scikit-learn sama dengan versi saat model dilatih "
+            "(lihat api/requirements.txt)."
+        ) from exc
 
 
 @dataclass
 class Prediksi:
     sentimen: str          # POSITIF | NETRAL | NEGATIF
-    keyakinan: float       # 0-100 (%), softmax dari skor LinearSVC
+    keyakinan: float       # 0-100 (%), dari predict_proba (fallback: softmax decision_function)
     skor: dict[str, float]  # keyakinan per kelas (%)
     teks_bersih: str
 
@@ -27,11 +60,36 @@ class Prediksi:
 class SentimenModel:
     def __init__(self, model_path: Path = MODEL_PATH, tfidf_path: Path = TFIDF_PATH):
         # Artefak ini dihasilkan sendiri oleh tim dari notebook training (tepercaya).
-        with open(model_path, "rb") as f:
-            self.clf = pickle.load(f)
-        with open(tfidf_path, "rb") as f:
-            self.tfidf = pickle.load(f)
+        self.clf = _muat_pickle(model_path, "model")
+        self.tfidf = _muat_pickle(tfidf_path, "TF-IDF")
+        # Unpickle scikit-learn bisa memicu import numpy.f2py yang menurunkan
+        # re._MAXCACHE; pulihkan agar stemming Sastrawi tetap cepat.
+        pulihkan_cache_regex()
         self.kelas = [str(k).upper() for k in self.clf.classes_]
+
+    @property
+    def nama_model(self) -> str:
+        """Nama kelas estimator, mis. ``LogisticRegression``."""
+        return type(self.clf).__name__
+
+    @property
+    def jumlah_fitur(self) -> int | None:
+        kosakata = getattr(self.tfidf, "vocabulary_", None)
+        if kosakata is not None:
+            return len(kosakata)
+        return getattr(self.tfidf, "max_features", None)
+
+    def _probabilitas(self, X) -> np.ndarray:
+        """Probabilitas per kelas, selalu 2 dimensi (baris = ulasan)."""
+        if hasattr(self.clf, "predict_proba"):
+            return np.asarray(self.clf.predict_proba(X), dtype=float)
+
+        # Model tanpa predict_proba (mis. LinearSVC): pendekatan softmax.
+        d = np.asarray(self.clf.decision_function(X), dtype=float)
+        if d.ndim == 1:  # model biner: satu skor per baris
+            d = np.column_stack([-d, d])
+        e = np.exp(d - d.max(axis=1, keepdims=True))
+        return e / e.sum(axis=1, keepdims=True)
 
     def predict(self, teks_list: list[str]) -> list[Prediksi]:
         bersih = [preprocess(t) for t in teks_list]
@@ -39,12 +97,7 @@ class SentimenModel:
         idx_valid = [i for i, b in enumerate(bersih) if b]
         if idx_valid:
             X = self.tfidf.transform([bersih[i] for i in idx_valid])
-            if hasattr(self.clf, "predict_proba"):
-                p = self.clf.predict_proba(X)
-            else:
-                d = self.clf.decision_function(X)
-                e = np.exp(d - d.max(axis=1, keepdims=True))
-                p = e / e.sum(axis=1, keepdims=True)
+            p = self._probabilitas(X)
             for row, i in enumerate(idx_valid):
                 k = int(p[row].argmax())
                 hasil[i] = Prediksi(
