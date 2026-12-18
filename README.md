@@ -63,7 +63,7 @@ sentimen-analisis/
 
 ---
 
-## 🚀 Cara Menjalankan
+## Cara Menjalankan
 
 Proyek ini terdiri dari tiga bagian yang berdiri sendiri: **backend inferensi (FastAPI)**, **frontend (Next.js)**, dan **pelatihan model offline (Python)**.
 
