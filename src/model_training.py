@@ -1,4 +1,4 @@
-"""Skrip pelatihan model offline (TF-IDF bigram + LogisticRegression).
+"""Skrip pelatihan model offline (TF-IDF bigram + LinearSVC).
 
 Menjaga pemisahan arsitektur sesuai web/AGENTS.md: seluruh pelatihan
 dilakukan secara offline di sini dan mengekspor artefak ke models/.
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
+from sklearn.svm import LinearSVC
 from sklearn.metrics import accuracy_score, classification_report, f1_score
 from sklearn.model_selection import train_test_split
 
@@ -112,8 +112,8 @@ def make_vectorizer() -> TfidfVectorizer:
     )
 
 
-def make_classifier() -> LogisticRegression:
-    return LogisticRegression(
+def make_classifier() -> LinearSVC:
+    return LinearSVC(
         class_weight={"negatif": 1.2, "netral": 2.8, "positif": 1.0},
         C=2.0,
         max_iter=1000,
