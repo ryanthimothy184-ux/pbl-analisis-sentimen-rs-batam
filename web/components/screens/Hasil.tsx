@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Dropdown, Modal, StateBelumAdaData, StateKonten, BadgeSentimen, Tombol } from "@/components/ui";
 import { IcSearch, IcStar } from "@/components/icons";
-import { formatAngka, RUMAH_SAKIT, type Sentimen, type Ulasan } from "@/lib/data";
+import { formatAngka, type Sentimen, type Ulasan } from "@/lib/data";
 
 export const OPSI_SIGNATURE: Array<Sentimen> = ["POSITIF", "NETRAL", "NEGATIF"];
 
@@ -18,6 +18,9 @@ export function Hasil({
   const [sent, setSent] = useState("Semua");
   const [cari, setCari] = useState("");
   const [detail, setDetail] = useState<Ulasan | null>(null);
+  const [halaman, setHalaman] = useState(0);
+
+  const JUMLAH = 50;
 
   const hasil = useMemo(() => {
     const q = cari.trim().toLowerCase();
@@ -29,7 +32,11 @@ export function Hasil({
     });
   }, [ulasan, rs, sent, cari]);
 
-  const tampil = hasil.slice(0, 50);
+  const totalHalaman = Math.max(1, Math.ceil(hasil.length / JUMLAH));
+  const halamanAktif = Math.min(halaman, totalHalaman - 1);
+  const tampil = hasil.slice(halamanAktif * JUMLAH, (halamanAktif + 1) * JUMLAH);
+  const awal = halamanAktif * JUMLAH + 1;
+  const akhir = Math.min(halamanAktif * JUMLAH + JUMLAH, hasil.length);
 
   if (ulasan.length === 0) {
     return (
@@ -64,9 +71,12 @@ export function Hasil({
         <div style={{ flex: "1 1 240px", minWidth: 240 }}>
           <Dropdown
             label="Rumah sakit"
-            options={["Semua", ...RUMAH_SAKIT.map((r) => r.nama)]}
+            options={["Semua", ...Array.from(new Set(ulasan.map((u) => u.nama_tempat))).sort()]}
             value={rs}
-            onChange={setRs}
+            onChange={(v) => {
+              setRs(v);
+              setHalaman(0);
+            }}
           />
         </div>
         <div style={{ flex: "0 1 200px", minWidth: 180 }}>
@@ -74,7 +84,10 @@ export function Hasil({
             label="Sentimen"
             options={["Semua", ...OPSI_SIGNATURE]}
             value={sent}
-            onChange={setSent}
+            onChange={(v) => {
+              setSent(v);
+              setHalaman(0);
+            }}
           />
         </div>
         <div className="search-wrap" style={{ flex: "1 1 220px", minWidth: 220 }}>
@@ -83,18 +96,20 @@ export function Hasil({
             className="search"
             placeholder="Cari ulasan …"
             value={cari}
-            onChange={(e) => setCari(e.target.value)}
+            onChange={(e) => {
+              setCari(e.target.value);
+              setHalaman(0);
+            }}
             aria-label="Cari ulasan"
           />
         </div>
       </div>
 
       <p className="caption-count">
-        Menampilkan 1–{formatAngka(tampil.length)} dari {formatAngka(hasil.length)} ulasan
+        Menampilkan {formatAngka(awal)}–{formatAngka(akhir)} dari {formatAngka(hasil.length)} ulasan (halaman {halamanAktif + 1}/{totalHalaman})
         {ulasan.length !== hasil.length
           ? ` (total data ${formatAngka(ulasan.length)})`
           : ""}
-        {hasil.length > 50 ? " — 50 baris pertama ditampilkan" : ""}
       </p>
 
       {hasil.length === 0 ? (
@@ -140,6 +155,33 @@ export function Hasil({
               ))}
             </tbody>
           </table>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              marginTop: 12,
+            }}
+          >
+            <Tombol
+              varian="secondary"
+              disabled={halamanAktif === 0}
+              onClick={() => setHalaman(halamanAktif - 1)}
+            >
+              Sebelumnya
+            </Tombol>
+            <span className="jbm" style={{ fontSize: 14, color: "var(--text-weak)" }}>
+              halaman {halamanAktif + 1}/{totalHalaman}
+            </span>
+            <Tombol
+              varian="secondary"
+              disabled={halamanAktif >= totalHalaman - 1}
+              onClick={() => setHalaman(halamanAktif + 1)}
+            >
+              Berikutnya
+            </Tombol>
+          </div>
         </div>
       )}
 

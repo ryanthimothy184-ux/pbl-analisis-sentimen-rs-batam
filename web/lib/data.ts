@@ -15,12 +15,6 @@ export interface Ulasan {
   kata_kunci: string[];
 }
 
-export const RUMAH_SAKIT = [
-  { id: "RS-001", nama: "RSUD Embung Fatimah" },
-  { id: "RS-002", nama: "RS Awal Bros Batam" },
-  { id: "RS-003", nama: "RS Graha Hermine" },
-] as const;
-
 interface Ringkasan {
   total: number;
   positif: number;

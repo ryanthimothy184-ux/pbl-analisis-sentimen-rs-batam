@@ -1,4 +1,4 @@
-import { RUMAH_SAKIT, type Ulasan } from "./data";
+import { type Ulasan } from "./data";
 
 export type BarisCsvValid = Omit<Ulasan, "sentimen" | "keyakinan">;
 
@@ -119,10 +119,21 @@ export function parseCsvUlasan(
 }
 
 function idUntukNama(nama: string): string {
-  const cocok = RUMAH_SAKIT.find(
-    (r) => r.nama.toLowerCase() === nama.trim().toLowerCase()
-  );
-  return cocok ? cocok.id : "RS-999";
+  const slug = nama.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const hash = String(hashId(nama)).slice(-4);
+  // ID diturunkan dari nama tempat secara otomatis (slug + hash pendek),
+  // jadi RS baru tidak perlu dicatat di daftar statis dan tidak akan
+  // mendapat fallback RS-999. Maks 20 karakter agar muat kolom id_tempat (varchar 20) di DB.
+  return `rs-${slug.slice(0, 12)}-${hash}`.slice(0, 20);
+}
+
+function hashId(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) {
+    h = (h << 5) - h + s.charCodeAt(i);
+    h |= 0;
+  }
+  return h >>> 0;
 }
 
 export function ekstrakKataKunci(teks: string): string[] {

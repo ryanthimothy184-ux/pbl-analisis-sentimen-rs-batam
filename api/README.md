@@ -1,6 +1,7 @@
 # API Inferensi (FastAPI)
 
-Layanan yang memuat `models/baseline_model.joblib` (`Pipeline(TfidfVectorizer ngram=1,2 → LinearSVC C=1.0)` — TF-IDF 1–2 gram, `min_df=2`, `sublinear_tf=True`, 32.312 fitur), menjalankan
+Artefak yang dimuat layanan inferensi: `models/model.pkl` (estimator, hasil
+`src/model_training.py`) dan `models/tfidf.pkl` (TfidfVectorizer), melalui
 preprocessing yang sama dengan notebook, lalu mengembalikan sentimen.
 **Tidak ada endpoint retrain** (sesuai `web/AGENTS.md`).
 
@@ -73,7 +74,8 @@ Contoh respons `/predict`:
 | Variabel | Default | Fungsi |
 | --- | --- | --- |
 | `CORS_ORIGINS` | `http://localhost:3000` | Origin web yang diizinkan (pisahkan dengan koma) |
-| `MODEL_PATH` | `models/baseline_model.joblib` | Lokasi model (unified pipeline TfidfVectorizer → LinearSVC) (relatif dihitung dari root repo) |
+| `MODEL_PATH` | `models/model.pkl` | Lokasi artefak estimator (relatif dihitung dari root repo) |
+| `TFIDF_PATH` | `models/tfidf.pkl` | Lokasi artefak TfidfVectorizer (relatif dihitung dari root repo) |
 | `API_HOST` | `127.0.0.1` | Host saat dijalankan via `python api/main.py` |
 | `API_PORT` | `8000` | Port saat dijalankan via `python api/main.py` |
 

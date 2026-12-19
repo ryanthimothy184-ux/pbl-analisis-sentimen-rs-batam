@@ -102,7 +102,39 @@ h3 {
 
 .nav-menus {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+
+.nav-toggle {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-pt), sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: var(--radius-btn);
+}
+
+.nav-toggle:hover {
+  background: var(--surface);
+}
+
+.nav-toggle:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.nav-toggle-label {
+  white-space: nowrap;
 }
 
 .nav-item {
@@ -946,28 +978,124 @@ h3 {
   .charts {
     grid-template-columns: 1fr;
   }
-  .nav-menus {
-    overflow-x: auto;
-  }
 }
 
 @media (max-width: 600px) {
   .kpi-grid {
     grid-template-columns: 1fr;
   }
+  .page,
+  .dash {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 1024px) {
   .nav {
     flex-wrap: wrap;
     height: auto;
     min-height: 64px;
     padding: 8px 16px;
+    gap: 8px;
   }
   .nav-title {
-    width: 100%;
-    margin: 4px 0;
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .page,
-  .dash {
-    padding: 16px;
+  .nav-toggle {
+    display: inline-flex;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .nav-menus {
+    position: relative;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 8px 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-elev);
+    max-height: 70vh;
+    overflow-y: auto;
+    display: none;
+  }
+  .nav-menus.open {
+    display: flex;
+  }
+  .nav-item {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 10px 16px;
+    border-radius: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav-item.active {
+    box-shadow: none;
+  }
+}
+
+/* Hamburger menu + daftar menu vertikal di layar kecil (< 768px) */
+@media (max-width: 767px) {
+  .nav {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 64px;
+    padding: 8px 16px;
+    gap: 8px;
+  }
+  .nav-toggle {
+    display: inline-flex;
+    margin-left: auto;
+  }
+  .nav-menus {
+    position: relative;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 8px 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-elev);
+    max-height: 70vh;
+    overflow-y: auto;
+    display: none;
+  }
+  .nav-menus.open {
+    display: flex;
+  }
+  .nav-item {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 10px 16px;
+    border-radius: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav-item.active {
+    box-shadow: none;
+  }
+}
+
+/* Layar sangat kecil (≤ 640px): judul disembunyikan terlalu panjang untuk layar lebar 360px; satu baris logo + tombol menu */
+@media (max-width: 640px) {
+  .nav-title {
+    display: none;
+  }
+  .nav-user {
+    display: none;
   }
 }
 

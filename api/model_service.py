@@ -28,7 +28,8 @@ def _path_artefak(nama_env: str, bawaan: Path) -> Path:
     return path if path.is_absolute() else (ROOT / path)
 
 
-MODEL_PATH = _path_artefak("MODEL_PATH", ROOT / "models" / "baseline_model.joblib")
+MODEL_PATH = _path_artefak("MODEL_PATH", ROOT / "models" / "model.pkl")
+TFIDF_PATH = _path_artefak("TFIDF_PATH", ROOT / "models" / "tfidf.pkl")
 
 
 def _muat_pickle(path: Path, label: str) -> Any:
@@ -63,19 +64,17 @@ class Prediksi:
 
 
 class SentimenModel:
-    def __init__(self, model_path: Path = MODEL_PATH):
+    def __init__(self, model_path: Path = MODEL_PATH, tfidf_path: Path = TFIDF_PATH):
         # Artefak ini dihasilkan sendiri oleh tim dari notebook training (tepercaya).
-        # Satu file pipeline utuh: TfidfVectorizer ("tfidf") -> LinearSVC ("svm").
-        pipeline = _muat_pickle(model_path, "model")
-        try:
-            self.tfidf = pipeline.named_steps["tfidf"]
-            self.clf = pipeline.named_steps["svm"]
-        except (AttributeError, KeyError, IndexError, TypeError) as exc:
+        # Dua file terpisah: model.pkl (estimator) dan tfidf.pkl (TfidfVectorizer),
+        # hasil keluaran src/model_training.py.
+        self.clf = _muat_pickle(model_path, "model")
+        self.tfidf = _muat_pickle(tfidf_path, "TFIDF")
+        if not hasattr(self.clf, "predict") or not hasattr(self.tfidf, "transform"):
             raise RuntimeError(
-                f"Artefak model di {model_path} bukan Pipeline scikit-learn dengan "
-                "step 'tfidf' (TfidfVectorizer) dan 'svm' (classifier). "
-                f"Ditemukan: {type(pipeline).__name__}."
-            ) from exc
+                f"Artefak model di {model_path} dan {tfidf_path} tidak lengkap: "
+                f"estimator {type(self.clf).__name__}, vektorisasi {type(self.tfidf).__name__}."
+            )
         # Unpickle scikit-learn bisa memicu import numpy.f2py yang menurunkan
         # re._MAXCACHE; pulihkan agar stemming Sastrawi tetap cepat.
         pulihkan_cache_regex()
