@@ -14,7 +14,6 @@
   --ttdk-color-indigo-800: #3f3fa8;
   --error: #b03a3a;
   --skeleton: #e6ddc9; /* USULAN: dekoratif transien */
-  --dropzone-bg: #f3f4f6;
   --border: #6b6b6b; /* USULAN border netral — non-teks 4,73:1 vs bg #F7F1E3, 5,33:1 vs surface */
   --radius-btn: 6px;
   --radius-card: 8px;
@@ -408,24 +407,6 @@ h3 {
   font-weight: 700;
 }
 
-/* ===== Dropzone ===== */
-.dropzone {
-  background: var(--dropzone-bg);
-  margin-bottom: 8px;
-  border-radius: var(--radius-card);
-  border: 2px dashed var(--border);
-  min-height: 160px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 24px;
-  cursor: pointer;
-  text-align: left;
-  width: 100%;
-}
-
 /* ===== Tabel hasil ===== */
 .table {
   width: 100%;
@@ -789,28 +770,6 @@ h3 {
   margin-top: 8px;
 }
 
-/* Progress unggah */
-.progress-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.progress-track {
-  flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  background: var(--primary);
-  transition: width 150ms linear;
-}
-
 /* Expander filter mobile */
 .filter-expander summary {
   list-style: none;
@@ -1097,33 +1056,51 @@ h3 {
   .nav-user {
     display: none;
   }
-}
 
-/* ===== Print / Ekspor PDF — .no-print dicadangkan untuk layar Ekspor FR-07 ===== */
-@media print {
-  .nav,
-  .dash-side,
-  .filter-expander,
-  .action-row,
-  .btn,
-  .toast,
-  .no-print {
-    display: none !important;
-  }
-  .dash,
-  .page {
+  /* Tabel jadi kartu per baris di mobile: teks rapi, tidak perlu scroll horizontal */
+  .table,
+  .table thead,
+  .table tbody,
+  .table tr,
+  .table td {
     display: block;
+    width: 100%;
+  }
+  .table thead tr {
+    position: absolute;
+    top: -9999px;
+    left: -9999px;
+  }
+  .table tr {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    margin: 0 0 12px 0;
     padding: 0;
+    background: var(--surface);
+    overflow: hidden;
   }
-  .dash-main {
+  .table td {
+    border: none;
+    border-bottom: 1px solid rgba(31, 41, 51, 0.15);
+    padding: 12px 16px;
+    height: auto;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .table td:last-child {
+    border-bottom: none;
+  }
+  .table td::before {
+    content: attr(data-label);
     display: block;
-  }
-  .charts {
-    display: block;
-  }
-  .chart-card,
-  .kpi {
-    break-inside: avoid;
-    margin-bottom: 16px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-weak);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+    white-space: nowrap;
   }
 }

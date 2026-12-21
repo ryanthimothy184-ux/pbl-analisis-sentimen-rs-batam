@@ -61,7 +61,7 @@ Browser
   `scrypt$<saltHex>$<hashHex>` (salt 16 byte, hash 64 byte).
 - **proxy.ts** memverifikasi JWT Auth.js dengan `getToken()` (dekripsi + cek `exp`), tanpa query
   DB, lalu redirect ke `/masuk` bila token tidak ada/palsu/kedaluwarsa.
-- Tampilan (Login, Header, menu, layar Uji/Unggah/Hasil/Dashboard, CSS) tidak diubah.
+- Tampilan (Login, Header, menu, layar Uji/Hasil/Dashboard, CSS) tidak diubah.
   Perubahan frontend hanya wiring: submit login ke `signIn`, sesi halaman, dan tombol keluar
   ke `signOut`.
 

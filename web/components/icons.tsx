@@ -34,20 +34,6 @@ export const IcUser = (p: SVGProps<SVGSVGElement> & { size?: number }) => (
 );
 
 // wireframe: icon-arrow-up-send (viewBox 32)
-export const IcUpload = ({
-  size = 32,
-  ...p
-}: SVGProps<SVGSVGElement> & { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true" {...p}>
-    <path
-      d="M16 4V20M9.33333 10.6667L16 4L22.6667 10.6667M28 20V25.3333C28 26.0406 27.719 26.7189 27.219 27.219C26.7189 27.719 26.0406 28 25.3333 28H6.66667C5.95942 28 5.28115 27.719 4.78105 27.219C4.28095 26.7189 4 26.0406 4 25.3333V20"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
 export const IcList = (p: SVGProps<SVGSVGElement> & { size?: number }) => (
   <Icon {...p}>
     <path d="M3 5h.01" />
@@ -65,14 +51,6 @@ export const IcChart = (p: SVGProps<SVGSVGElement> & { size?: number }) => (
     <path d="M7 16h8" />
     <path d="M7 11h12" />
     <path d="M7 6h3" />
-  </Icon>
-);
-
-export const IcDownload = (p: SVGProps<SVGSVGElement> & { size?: number }) => (
-  <Icon {...p}>
-    <path d="M12 15V3" />
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-    <path d="m7 10 5 5 5-5" />
   </Icon>
 );
 

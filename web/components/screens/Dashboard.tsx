@@ -6,10 +6,8 @@ import type { Ulasan } from "@/lib/data";
 
 export function Dashboard({
   ulasan,
-  onUnggah,
 }: {
   ulasan: Ulasan[];
-  onUnggah: () => void;
 }) {
   // Sesuaikan data web dengan format DashboardRS
   const data = ulasan.map((u, i) => ({
@@ -25,7 +23,7 @@ export function Dashboard({
     <div style={{ width: "100%", maxWidth: 1184, margin: "0 auto", padding: "32px 24px" }}>
       <h1 className="page-title">Dashboard</h1>
       {ulasan.length === 0 ? (
-        <StateBelumAdaData onAksi={onUnggah} />
+        <StateBelumAdaData />
       ) : (
         <DashboardRS ulasan={data} />
       )}

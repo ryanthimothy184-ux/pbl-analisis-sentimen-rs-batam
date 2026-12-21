@@ -96,7 +96,7 @@ export default function DashboardRS({ ulasan }: { ulasan: Ulasan[] }) {
   const [fBulan, setFBulan] = useState("Semua");
   const [fAspek, setFAspek] = useState("Semua");
 
-  if (!daftarRS.length) return <p>Belum ada ulasan. Unggah CSV untuk melihat analisis.</p>;
+  if (!daftarRS.length) return <p>Belum ada ulasan untuk ditampilkan.</p>;
 
   const rs = daftarRS.includes(pilihan) ? pilihan : daftarRS[0];
   const dataRS = ulasan.filter((u) => u.rumahSakit === rs);
@@ -294,7 +294,6 @@ export default function DashboardRS({ ulasan }: { ulasan: Ulasan[] }) {
           ))}
         </div>
       </section>
-      <button style={tombol} onClick={() => window.print()}>Ekspor PDF</button>
       </>)}
     </div>
   );

@@ -9,10 +9,8 @@ export const OPSI_SIGNATURE: Array<Sentimen> = ["POSITIF", "NETRAL", "NEGATIF"];
 
 export function Hasil({
   ulasan,
-  onUnggah,
 }: {
   ulasan: Ulasan[];
-  onUnggah: () => void;
 }) {
   const [rs, setRs] = useState("Semua");
   const [sent, setSent] = useState("Semua");
@@ -42,7 +40,7 @@ export function Hasil({
     return (
       <div className="page">
         <h1 className="page-title">Daftar Hasil</h1>
-        <StateBelumAdaData onAksi={onUnggah} />
+        <StateBelumAdaData />
       </div>
     );
   }
@@ -139,16 +137,16 @@ export function Hasil({
                   }}
                   title="Klik atau tekan Enter untuk detail"
                 >
-                  <td>
+                  <td data-label="Rumah sakit">
                     <div className="rs-id jbm">{u.id_tempat}</div>
                     <div>{u.nama_tempat}</div>
                   </td>
-                  <td>{u.ulasan}</td>
-                  <td>
+                  <td data-label="Ulasan">{u.ulasan}</td>
+                  <td data-label="Bintang">
                     <span className="jbm">{u.bintang}</span>{" "}
                     <IcStar size={14} style={{ color: "var(--text-weak)", verticalAlign: "text-bottom" }} />
                   </td>
-                  <td>
+                  <td data-label="Sentimen">
                     <BadgeSentimen sentimen={u.sentimen} />
                   </td>
                 </tr>
@@ -160,6 +158,7 @@ export function Hasil({
             style={{
               display: "flex",
               alignItems: "center",
+              flexWrap: "wrap",
               gap: 12,
               marginTop: 12,
             }}

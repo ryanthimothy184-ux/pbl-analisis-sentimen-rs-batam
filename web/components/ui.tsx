@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Sentimen } from "@/lib/data";
 import { formatAngka } from "@/lib/data";
-import { IcAlert, IcCaretDown, IcDot, IcSearch, IcUpload, IcX } from "./icons";
+import { IcAlert, IcCaretDown, IcDot, IcSearch, IcX } from "./icons";
 
 // ===== Tombol (Default / Hover CSS / Disabled / Secondary / Accent) =====
 export function Tombol({
@@ -238,19 +238,13 @@ export function KartuKPI({
 }
 
 // ===== State kosong: belum ada ulasan yang diklasifikasi =====
-export function StateBelumAdaData({ onAksi }: { onAksi?: () => void }) {
+export function StateBelumAdaData() {
   return (
     <div className="state-center" role="status">
-      <IcUpload size={32} />
       <h2 className="page-h2">Belum ada ulasan yang diklasifikasi.</h2>
       <p style={{ margin: 0, color: "var(--text-weak)" }}>
-        Unggah berkas CSV ulasan untuk melihat hasilnya di sini.
+        Data ulasan tersimpan akan muncul di sini setelah diklasifikasi.
       </p>
-      {onAksi ? (
-        <Tombol varian="primary" onClick={onAksi}>
-          Unggah CSV
-        </Tombol>
-      ) : null}
     </div>
   );
 }

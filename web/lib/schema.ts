@@ -9,7 +9,7 @@ export const users = mysqlTable("users", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-// Hasil klasifikasi ulasan dari CSV. `hash` (nama_tempat + teks) mencegah ulasan ganda.
+// Hasil klasifikasi ulasan. `hash` (nama_tempat + teks) mencegah ulasan ganda.
 export const ulasan = mysqlTable("ulasan", {
   id: int("id").autoincrement().primaryKey(),
   hash: char("hash", { length: 64 }).notNull().unique(),
