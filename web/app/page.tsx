@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { Toast } from "@/components/ui";
 import { Header } from "@/components/Header";
-import { formatAngka, type Ulasan } from "@/lib/data";
+import type { Ulasan } from "@/lib/data";
 
 function MemuatLayar() {
   return (
@@ -22,10 +22,6 @@ const UjiUlasan = dynamic(
   () => import("@/components/screens/UjiUlasan").then((m) => m.UjiUlasan),
   { ssr: false, loading: MemuatLayar }
 );
-const UnggahCsv = dynamic(
-  () => import("@/components/screens/UnggahCsv").then((m) => m.UnggahCsv),
-  { ssr: false, loading: MemuatLayar }
-);
 const Hasil = dynamic(
   () => import("@/components/screens/Hasil").then((m) => m.Hasil),
   { ssr: false, loading: MemuatLayar }
@@ -35,13 +31,14 @@ const Dashboard = dynamic(
   { ssr: false, loading: MemuatLayar }
 );
 
-type Screen = "uji" | "unggah" | "hasil" | "dashboard";
+type Screen = "uji" | "hasil" | "dashboard";
 
 export default function Home() {
   const router = useRouter();
   const { data: sesi, status } = useSession();
-  const [screen, setScreen] = useState<Screen>("uji");
-  // Hasil klasifikasi model: dimuat dari database dan bertambah setiap CSV diunggah.
+  // Halaman pertama setelah login (ganti "dashboard" dengan "uji" bila ingin Uji Ulasan).
+  const [screen, setScreen] = useState<Screen>("dashboard");
+  // Dataset ulasan tetap yang sudah diklasifikasi model dan tersimpan di database.
   const [semua, setSemua] = useState<Ulasan[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -49,29 +46,41 @@ export default function Home() {
     if (status === "unauthenticated") router.replace("/masuk");
   }, [status, router]);
 
+  const ambilUlasan = useCallback(async () => {
+    const res = await fetch("/api/ulasan", { cache: "no-store" });
+    const body = (await res.json().catch(() => null)) as { ulasan?: Ulasan[] } | null;
+    const daftar = body?.ulasan;
+    if (!res.ok || !Array.isArray(daftar)) throw new Error("gagal memuat");
+    return daftar;
+  }, []);
+
   const muatUlasan = useCallback(async () => {
     try {
-      const res = await fetch("/api/ulasan", { cache: "no-store" });
-      const body = (await res.json().catch(() => null)) as { ulasan?: Ulasan[] } | null;
-      const daftar = body?.ulasan;
-      if (!res.ok || !Array.isArray(daftar)) throw new Error("gagal memuat");
+      const daftar = await ambilUlasan();
       setSemua(daftar);
     } catch {
       setToast("Data tersimpan gagal dimuat dari database.");
     }
-  }, []);
+  }, [ambilUlasan]);
 
   useEffect(() => {
-    if (status === "authenticated") void muatUlasan();
-  }, [status, muatUlasan]);
+    if (status !== "authenticated") return;
+    let batal = false;
+    ambilUlasan()
+      .then((daftar) => {
+        if (!batal) setSemua(daftar);
+      })
+      .catch(() => {
+        if (!batal) setToast("Data tersimpan gagal dimuat dari database.");
+      });
+    return () => {
+      batal = true;
+    };
+  }, [status, ambilUlasan]);
 
-  function pilihMenu(key: Screen | "ekspor" | "keluar") {
+  function pilihMenu(key: Screen | "keluar") {
     if (key === "keluar") {
       void signOut({ redirectTo: "/masuk" });
-      return;
-    }
-    if (key === "ekspor") {
-      setScreen("dashboard");
       return;
     }
     setScreen(key);
@@ -83,44 +92,6 @@ export default function Home() {
 
   const pengguna = sesi.user.name ?? "";
 
-  async function csvSelesai(jumlah: number, rows: Ulasan[]) {
-    // Tampilkan hasil segera, lalu simpan ke database dan muat ulang agar konsisten.
-    setSemua((t) => [...t, ...rows]);
-    setScreen("hasil");
-    setToast(`Klasifikasi selesai — ${formatAngka(jumlah)} ulasan berhasil diklasifikasi oleh model`);
-
-    try {
-      let baru = 0;
-      let duplikat = 0;
-      // Simpan per 1.000 ulasan agar tiap permintaan ke server tetap ringan.
-      for (let i = 0; i < rows.length; i += 1000) {
-        const res = await fetch("/api/ulasan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ulasan: rows.slice(i, i + 1000) }),
-        });
-        const body = (await res.json().catch(() => null)) as
-          | { baru?: number; duplikat?: number; error?: string }
-          | null;
-
-        if (!res.ok) {
-          setToast(body?.error ?? "Hasil klasifikasi gagal disimpan ke database.");
-          return;
-        }
-        baru += body?.baru ?? 0;
-        duplikat += body?.duplikat ?? 0;
-      }
-
-      await muatUlasan();
-      setToast(
-        `${formatAngka(baru)} ulasan baru disimpan ke database` +
-          (duplikat > 0 ? `, ${formatAngka(duplikat)} duplikat dilewati` : "")
-      );
-    } catch {
-      setToast("Hasil klasifikasi gagal disimpan ke database.");
-    }
-  }
-
   return (
     <>
       <Header
@@ -131,9 +102,8 @@ export default function Home() {
 
       <main>
         {screen === "uji" ? <UjiUlasan /> : null}
-        {screen === "unggah" ? <UnggahCsv onDihasilkan={csvSelesai} /> : null}
-        {screen === "hasil" ? <Hasil ulasan={semua} onUnggah={() => setScreen("unggah")} /> : null}
-        {screen === "dashboard" ? <Dashboard ulasan={semua} onUnggah={() => setScreen("unggah")} /> : null}
+        {screen === "hasil" ? <Hasil ulasan={semua} onUnggah={() => void muatUlasan()} /> : null}
+        {screen === "dashboard" ? <Dashboard ulasan={semua} onUnggah={() => void muatUlasan()} /> : null}
       </main>
 
       {toast ? <Toast pesan={toast} onTutup={() => setToast(null)} /> : null}

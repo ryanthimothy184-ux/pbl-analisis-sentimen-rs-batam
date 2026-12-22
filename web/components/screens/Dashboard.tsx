@@ -18,6 +18,7 @@ export function Dashboard({
     teks: u.ulasan,
     sentimen: u.sentimen,
     keyakinan: u.keyakinan / 100, // data web memakai skala 0-100
+    bintang: u.bintang,
     tanggal: `Bln ${String(u.bulan + 1).padStart(2, "0")}`, // 0 = Januari
   }));
 

@@ -8,6 +8,7 @@ export type Ulasan = {
   teks: string;
   sentimen: "POSITIF" | "NETRAL" | "NEGATIF";
   keyakinan?: number; // 0 - 1
+  bintang?: number; // 1 - 5
   tanggal?: string; // format YYYY-MM-DD, untuk tren
 };
 
@@ -61,17 +62,26 @@ function analisis(data: Ulasan[]) {
   return { jumlah, aspek, masalah, kekuatan, pos, neg, skor, status, total: data.length };
 }
 
+function hitungIrisan(jumlah: Record<Label, number>, total: number) {
+  let posisi = 0;
+  return LABEL.filter((l) => jumlah[l] > 0).map((l) => {
+    const porsi = jumlah[l] / total;
+    const mulai = posisi;
+    posisi += porsi;
+    return { label: l, porsi, mulai, akhir: posisi };
+  });
+}
+
+function titikLingkaran(x: number) {
+  return `${50 + 50 * Math.sin(2 * Math.PI * x)} ${50 - 50 * Math.cos(2 * Math.PI * x)}`;
+}
+
 function Donut({ jumlah, total, ukuran, tengah }: { jumlah: Record<Label, number>; total: number; ukuran: number; tengah: string }) {
-  let a = 0;
-  const t = (x: number) => `${50 + 50 * Math.sin(2 * Math.PI * x)} ${50 - 50 * Math.cos(2 * Math.PI * x)}`;
   return (
     <svg viewBox="0 0 100 100" width={ukuran} height={ukuran} style={{ flexShrink: 0 }}>
-      {LABEL.filter((l) => jumlah[l] > 0).map((l) => {
-        const p = jumlah[l] / total;
-        const m = a;
-        a += p;
-        if (p === 1) return <circle key={l} cx="50" cy="50" r="50" fill={WARNA[l]} />;
-        return <path key={l} d={`M50 50 L${t(m)} A50 50 0 ${p > 0.5 ? 1 : 0} 1 ${t(a)} Z`} fill={WARNA[l]} />;
+      {hitungIrisan(jumlah, total).map(({ label: l, porsi, mulai, akhir }) => {
+        if (porsi === 1) return <circle key={l} cx="50" cy="50" r="50" fill={WARNA[l]} />;
+        return <path key={l} d={`M50 50 L${titikLingkaran(mulai)} A50 50 0 ${porsi > 0.5 ? 1 : 0} 1 ${titikLingkaran(akhir)} Z`} fill={WARNA[l]} />;
       })}
       <circle cx="50" cy="50" r="30" fill="#fff" />
       <text x="50" y="57" textAnchor="middle" fontSize="22" fontWeight="800" fill="#1f2933">{tengah}</text>
@@ -87,6 +97,72 @@ const STATUS: Record<string, { fg: string; bg: string; bar: string }> = {
 
 const kartu: CSSProperties = { background: "#fff", border: "1px solid #6b7280", borderRadius: 12, padding: 20 };
 const grid: CSSProperties = { display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))" };
+
+const KATA_ABAIKAN = new Set([
+  "rumah", "sakit", "pasien", "orang", "kali", "lagi", "jadi", "bisa", "banget", "aja", "nya", "yang", "dari", "untuk", "dengan",
+]);
+
+// Kata yang paling sering muncul di ulasan NEGATIF (dihitung sekali per ulasan).
+function kataDominan(data: Ulasan[], n = 10): Array<[string, number]> {
+  const hitung = new Map<string, number>();
+  for (const u of data) {
+    if (u.sentimen !== "NEGATIF") continue;
+    const unik = new Set(u.teks.toLowerCase().split(/[^a-z]+/).filter((k) => k.length >= 4 && !KATA_ABAIKAN.has(k)));
+    unik.forEach((k) => hitung.set(k, (hitung.get(k) ?? 0) + 1));
+  }
+  return Array.from(hitung).sort((a, b) => b[1] - a[1]).slice(0, n);
+}
+
+// Peta panas: persentase ulasan NEGATIF pada tiap aspek, per rumah sakit.
+function PetaAspek({ ulasan, daftarRS, onPilih }: { ulasan: Ulasan[]; daftarRS: string[]; onPilih: (nama: string) => void }) {
+  const baris = daftarRS.map((nama) => {
+    const dataRS = ulasan.filter((u) => u.rumahSakit === nama);
+    return {
+      nama,
+      sel: ASPEK.map((a) => {
+        const kena = dataRS.filter((u) => a.pola.test(u.teks));
+        const neg = kena.filter((u) => u.sentimen === "NEGATIF").length;
+        return { n: kena.length, pct: persen(neg, kena.length) };
+      }),
+    };
+  });
+  return (
+    <section style={{ ...kartu, overflowX: "auto" }}>
+      <h2>Peta keluhan per aspek</h2>
+      <p>Angka adalah persen ulasan negatif pada aspek itu. Semakin merah, semakin banyak keluhan. Tanda – berarti kurang dari 3 ulasan. Klik nama rumah sakit untuk detail.</p>
+      <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 3, fontSize: 13 }}>
+        <thead>
+          <tr>
+            <th style={{ textAlign: "left" }}>Rumah sakit</th>
+            {ASPEK.map((a) => <th key={a.nama} style={{ textAlign: "center", minWidth: 90 }}>{a.nama}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {baris.map((b) => (
+            <tr key={b.nama}>
+              <td>
+                <button onClick={() => onPilih(b.nama)} style={{ border: 0, background: "none", textAlign: "left", textDecoration: "underline", cursor: "pointer", padding: "4px 0" }}>
+                  {b.nama}
+                </button>
+              </td>
+              {b.sel.map((c, i) => (
+                c.n < 3 ? (
+                  <td key={i} style={{ textAlign: "center", color: "#8a8a8a", background: "#f1f3f5", borderRadius: 6 }}>–</td>
+                ) : (
+                  <td key={i} style={{ textAlign: "center", borderRadius: 6, padding: "6px 4px",
+                    background: `rgba(214,13,13,${Math.min(0.85, 0.12 + (c.pct / 100) * 1.1)})`,
+                    color: c.pct >= 50 ? "#fff" : "#1f2933" }}>
+                    <b>{c.pct}%</b> <small>({c.n})</small>
+                  </td>
+                )
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
 
 export default function DashboardRS({ ulasan }: { ulasan: Ulasan[] }) {
   const daftarRS = Array.from(new Set(ulasan.map((u) => u.rumahSakit))).sort();
@@ -109,8 +185,6 @@ export default function DashboardRS({ ulasan }: { ulasan: Ulasan[] }) {
   const tampil = data.filter((u) => filter === "SEMUA" || (filter === "CEK" ? perluCek(u) : u.sentimen === filter));
   const buka = (f: Label | "SEMUA" | "CEK") => { setFilter(f); setLayar("ulasan"); };
   const bulan = opsiBulan;
-
-  let awal = 0; // posisi awal potongan diagram (0 - 1)
 
   const bandingkan = daftarRS
     .map((nama) => ({ nama, ...analisis(ulasan.filter((u) => u.rumahSakit === nama)) }))
@@ -184,6 +258,8 @@ export default function DashboardRS({ ulasan }: { ulasan: Ulasan[] }) {
           );
         })}
       </div>
+      <PetaAspek ulasan={ulasan} daftarRS={daftarRS}
+        onPilih={(nama) => { setPilihan(nama); setFBulan("Semua"); setFAspek("Semua"); setLayar("detail"); }} />
       </>)}
 
       {layar === "detail" && (<>
@@ -209,17 +285,12 @@ export default function DashboardRS({ ulasan }: { ulasan: Ulasan[] }) {
           <h2>Distribusi sentimen</h2>
           <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "center" }}>
             <svg viewBox="0 0 100 100" width="180" height="180" style={{ flexShrink: 0 }}>
-              {LABEL.filter((l) => h.jumlah[l] > 0).map((l) => {
-                const porsi = h.jumlah[l] / h.total;
-                const mulai = awal;
-                awal += porsi;
-                const titik = (t: number) =>
-                  `${50 + 50 * Math.sin(2 * Math.PI * t)} ${50 - 50 * Math.cos(2 * Math.PI * t)}`;
+              {hitungIrisan(h.jumlah, h.total).map(({ label: l, porsi, mulai, akhir }) => {
                 const sifat = { fill: WARNA[l], onClick: () => buka(l), style: { cursor: "pointer" } };
                 const judul = <title>{`${NAMA[l]}: ${h.jumlah[l]} ulasan`}</title>;
                 if (porsi === 1) return <circle key={l} cx="50" cy="50" r="50" {...sifat}>{judul}</circle>;
                 return (
-                  <path key={l} d={`M50 50 L${titik(mulai)} A50 50 0 ${porsi > 0.5 ? 1 : 0} 1 ${titik(awal)} Z`} {...sifat}>
+                  <path key={l} d={`M50 50 L${titikLingkaran(mulai)} A50 50 0 ${porsi > 0.5 ? 1 : 0} 1 ${titikLingkaran(akhir)} Z`} {...sifat}>
                     {judul}
                   </path>
                 );
@@ -265,6 +336,32 @@ export default function DashboardRS({ ulasan }: { ulasan: Ulasan[] }) {
           </p>
         ))}
       </section>
+      {h.jumlah.NEGATIF > 0 && (
+        <section style={kartu}>
+          <h2>Kata dominan di ulasan negatif</h2>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {kataDominan(data).map(([kata, jml]) => (
+              <span key={kata} style={{ background: "#fde8e8", borderRadius: 99, padding: "4px 12px", fontSize: 14 }}>
+                <b>{kata}</b> {jml}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+      {data.some((u) => u.bintang != null) && (
+        <section style={kartu}>
+          <h2>Bintang tinggi, teks negatif</h2>
+          <p>
+            <b>{data.filter((u) => u.sentimen === "NEGATIF" && (u.bintang ?? 0) >= 4).length}</b> ulasan berbintang 4–5 tetapi
+            teksnya dinilai model negatif. Bintang saja bisa menyesatkan, jadi analisis teks tetap perlu.
+          </p>
+          {data.filter((u) => u.sentimen === "NEGATIF" && (u.bintang ?? 0) >= 4).slice(0, 5).map((u) => (
+            <div key={u.id} style={{ borderLeft: `6px solid ${WARNA.NEGATIF}`, padding: "4px 12px", marginBottom: 8 }}>
+              {u.teks} <small>(bintang {u.bintang})</small>
+            </div>
+          ))}
+        </section>
+      )}
       {bulan.length > 1 && (
         <section style={kartu}>
           <h2>Tren per bulan</h2>

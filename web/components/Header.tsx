@@ -4,21 +4,17 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import {
   IcChart,
-  IcDownload,
   IcList,
   IcLogout,
-  IcUpload,
   IcUser,
 } from "@/components/icons";
 
-type Screen = "uji" | "unggah" | "hasil" | "dashboard";
+type Screen = "uji" | "hasil" | "dashboard";
 
-const MENU: Array<{ key: Screen | "ekspor" | "keluar"; label: string; icon: ReactNode }> = [
+const MENU: Array<{ key: Screen | "keluar"; label: string; icon: ReactNode }> = [
   { key: "uji", label: "Uji Ulasan", icon: <IcUser size={16} /> },
-  { key: "unggah", label: "Unggah CSV", icon: <IcUpload size={16} /> },
   { key: "hasil", label: "Hasil", icon: <IcList size={16} /> },
   { key: "dashboard", label: "Dashboard", icon: <IcChart size={16} /> },
-  { key: "ekspor", label: "Ekspor", icon: <IcDownload size={16} /> },
   { key: "keluar", label: "Keluar", icon: <IcLogout size={16} /> },
 ];
 
@@ -30,7 +26,7 @@ export function Header({
 }: {
   screen: Screen;
   pengguna: string;
-  onPilih: (key: Screen | "ekspor" | "keluar") => void;
+  onPilih: (key: Screen | "keluar") => void;
 }) {
   return (
     <header className="nav">
