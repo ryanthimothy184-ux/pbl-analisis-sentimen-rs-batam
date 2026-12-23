@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from sklearn.pipeline import Pipeline
 
 from .preprocessing import preprocess, pulihkan_cache_regex
 
@@ -28,7 +29,7 @@ def _path_artefak(nama_env: str, bawaan: Path) -> Path:
     return path if path.is_absolute() else (ROOT / path)
 
 
-MODEL_PATH = _path_artefak("MODEL_PATH", ROOT / "models" / "model.pkl")
+MODEL_PATH = _path_artefak("MODEL_PATH", ROOT / "models" / "baseline_model.joblib")
 TFIDF_PATH = _path_artefak("TFIDF_PATH", ROOT / "models" / "tfidf.pkl")
 
 
@@ -66,27 +67,36 @@ class Prediksi:
 class SentimenModel:
     def __init__(self, model_path: Path = MODEL_PATH, tfidf_path: Path = TFIDF_PATH):
         # Artefak ini dihasilkan sendiri oleh tim dari notebook training (tepercaya).
-        # Dua file terpisah: model.pkl (estimator) dan tfidf.pkl (TfidfVectorizer),
-        # hasil keluaran src/model_training.py.
         self.clf = _muat_pickle(model_path, "model")
-        self.tfidf = _muat_pickle(tfidf_path, "TFIDF")
-        if not hasattr(self.clf, "predict") or not hasattr(self.tfidf, "transform"):
-            raise RuntimeError(
-                f"Artefak model di {model_path} dan {tfidf_path} tidak lengkap: "
-                f"estimator {type(self.clf).__name__}, vektorisasi {type(self.tfidf).__name__}."
-            )
-        # Unpickle scikit-learn bisa memicu import numpy.f2py yang menurunkan
-        # re._MAXCACHE; pulihkan agar stemming Sastrawi tetap cepat.
+        self.tfidf = _muat_pickle(tfidf_path, "TFIDF") if tfidf_path.is_file() else None
+        self._is_pipeline = isinstance(self.clf, Pipeline)
+        if self._is_pipeline:
+            final = self.clf.named_steps.get("svm") or list(self.clf.named_steps.values())[-1]
+            kelas_src = getattr(final, "classes_", final.classes_)
+        else:
+            if not hasattr(self.clf, "predict") or self.tfidf is None or not hasattr(self.tfidf, "transform"):
+                raise RuntimeError(
+                    f"Artefak model di {model_path} dan {tfidf_path} tidak lengkap: "
+                    f"estimator {type(self.clf).__name__}, vektorisasi {type(self.tfidf).__name__}."
+                )
+            kelas_src = self.clf.classes_
         pulihkan_cache_regex()
-        self.kelas = [str(k).upper() for k in self.clf.classes_]
+        self.kelas = [str(k).upper() for k in kelas_src]
 
     @property
     def nama_model(self) -> str:
         """Nama kelas estimator, mis. ``LogisticRegression``."""
+        if self._is_pipeline:
+            final = self.clf.named_steps.get("svm") or list(self.clf.named_steps.values())[-1]
+            return type(final).__name__
         return type(self.clf).__name__
 
     @property
     def jumlah_fitur(self) -> int | None:
+        if self._is_pipeline:
+            final = self.clf.named_steps.get("svm") or list(self.clf.named_steps.values())[-1]
+            coef = getattr(final, "coef_", None)
+            return int(coef.shape[1]) if coef is not None else None
         kosakata = getattr(self.tfidf, "vocabulary_", None)
         if kosakata is not None:
             return len(kosakata)
@@ -98,6 +108,7 @@ class SentimenModel:
             return np.asarray(self.clf.predict_proba(X), dtype=float)
 
         # Model tanpa predict_proba (mis. LinearSVC): pendekatan softmax.
+        # Pipeline (joblib) menerima teks mentah dan sudah punya tfidf internal.
         d = np.asarray(self.clf.decision_function(X), dtype=float)
         if d.ndim == 1:  # model biner: satu skor per baris
             d = np.column_stack([-d, d])
@@ -109,8 +120,12 @@ class SentimenModel:
         hasil: list[Prediksi | None] = [None] * len(bersih)
         idx_valid = [i for i, b in enumerate(bersih) if b]
         if idx_valid:
-            X = self.tfidf.transform([bersih[i] for i in idx_valid])
-            p = self._probabilitas(X)
+            teks_valid = [bersih[i] for i in idx_valid]
+            if self._is_pipeline:
+                p = self._probabilitas(teks_valid)
+            else:
+                X = self.tfidf.transform(teks_valid)
+                p = self._probabilitas(X)
             for row, i in enumerate(idx_valid):
                 k = int(p[row].argmax())
                 hasil[i] = Prediksi(
