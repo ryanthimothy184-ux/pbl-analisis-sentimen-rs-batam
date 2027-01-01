@@ -265,7 +265,7 @@ function PetaAspek({
 export default function DashboardRS({ ulasan }: { ulasan: Ulasan[] }) {
   const daftarRS = Array.from(new Set(ulasan.map((u) => u.rumahSakit))).sort();
   const [pilihan, setPilihan] = useState("");
-  const [filter, setFilter] = useState<Label | "SEMUA" | "CEK">("SEMUA");
+  const [filter, setFilter] = useState<Label | "SEMUA">("SEMUA");
   const [layar, setLayar] = useState<"awal" | "detail" | "ulasan">("awal");
   const [fAspek, setFAspek] = useState("Semua");
 
@@ -277,9 +277,8 @@ export default function DashboardRS({ ulasan }: { ulasan: Ulasan[] }) {
   const dataAspek = dataRS.filter((u) => !aspekDipilih || aspekDipilih.pola.test(u.teks));
   const data = dataAspek;
   const h = analisis(data);
-  const perluCek = (u: Ulasan) => u.keyakinan != null && u.keyakinan < 0.6;
-  const tampil = data.filter((u) => filter === "SEMUA" || (filter === "CEK" ? perluCek(u) : u.sentimen === filter));
-  const buka = (f: Label | "SEMUA" | "CEK") => {
+  const tampil = data.filter((u) => filter === "SEMUA" || u.sentimen === filter);
+  const buka = (f: Label | "SEMUA") => {
     setFilter(f);
     setLayar("ulasan");
   };
@@ -704,12 +703,6 @@ export default function DashboardRS({ ulasan }: { ulasan: Ulasan[] }) {
             <button style={tombol} onClick={() => buka("SEMUA")}>
               Lihat semua ulasan
             </button>
-            <button
-              style={{ ...tombol, background: "#FFFFFF", color: "#0F766E" }}
-              onClick={() => buka("CEK")}
-            >
-              Perlu dicek ({data.filter(perluCek).length})
-            </button>
           </div>
         </>
       )}
@@ -721,8 +714,7 @@ export default function DashboardRS({ ulasan }: { ulasan: Ulasan[] }) {
           </button>
           <section style={kartu}>
             <h2>
-              Ulasan {filter === "SEMUA" ? "" : filter === "CEK" ? "perlu dicek" : NAMA[filter].toLowerCase()} (
-              {tampil.length})
+              Ulasan {filter === "SEMUA" ? "" : NAMA[filter].toLowerCase()} ({tampil.length})
             </h2>
             <div style={{ maxHeight: 380, overflowY: "auto" }}>
               {tampil.map((u) => (
@@ -745,9 +737,6 @@ export default function DashboardRS({ ulasan }: { ulasan: Ulasan[] }) {
               ))}
             </div>
           </section>
-          <button style={tombol} onClick={() => window.print()}>
-            Ekspor PDF
-          </button>
         </>
       )}
     </div>
